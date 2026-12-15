@@ -1,4 +1,5 @@
 import bcrypt from 'bcryptjs';
+import mongoose from 'mongoose';
 import {
   verifyRefreshToken,
 } from '../../../utils/jwt/jwt.utils.js';
@@ -41,6 +42,33 @@ async function createAuthenticatedResult(user) {
     },
     employment: getAuthDocumentData(employment),
     tokens: generateTokenPair(user),
+  };
+}
+
+async function getMe(userId) {
+  if (!mongoose.isValidObjectId(userId)) {
+    const error = new Error('Authenticated user ID is invalid');
+    error.statusCode = 401;
+    throw error;
+  }
+
+  const user = await findUserById(userId);
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const [profile, employee] = await Promise.all([
+    findProfileByUserId(user._id),
+    findEmploymentByUserId(user._id),
+  ]);
+
+  return {
+    email: user.email,
+    role: user.role,
+    profile: profile ? getAuthDocumentData(profile) : null,
+    employee: employee ? getAuthDocumentData(employee) : null,
   };
 }
 
@@ -200,6 +228,7 @@ export {
   createHrUser,
   login,
   createAuthenticatedResult,
+  getMe,
   refresh,
   changePassword,
 };

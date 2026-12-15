@@ -5,6 +5,7 @@ import {
   register,
   createHrUser,
   login,
+  getMe,
   logout,
   refresh,
   changePassword,
@@ -33,6 +34,7 @@ router.post(
   createHrUser,
 );
 router.post("/login", validate(loginSchema), login);
+router.get("/me", authenticate, getMe);
 router.post("/logout", logout);
 router.post("/refresh", validate(refreshSchema), refresh);
 router.post(

@@ -120,6 +120,15 @@ async function login(req, res, next) {
   }
 }
 
+async function getMe(req, res, next) {
+  try {
+    const user = await authService.getMe(req.user.id);
+    res.json({ user });
+  } catch (error) {
+    next(error);
+  }
+}
+
 function logout(req, res, next) {
   try {
     clearTokenCookies(res);
@@ -160,6 +169,7 @@ export {
   register,
   createHrUser,
   login,
+  getMe,
   logout,
   refresh,
   changePassword,
