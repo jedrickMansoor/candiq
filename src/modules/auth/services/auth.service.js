@@ -59,7 +59,7 @@ async function getMe(userId) {
     throw error;
   }
 
-  const [profile, employee] = await Promise.all([
+  const [profile, employment] = await Promise.all([
     findProfileByUserId(user._id),
     findEmploymentByUserId(user._id),
   ]);
@@ -68,7 +68,7 @@ async function getMe(userId) {
     email: user.email,
     role: user.role,
     profile: profile ? getAuthDocumentData(profile) : null,
-    employee: employee ? getAuthDocumentData(employee) : null,
+    employment: employment ? getAuthDocumentData(employment) : null,
   };
 }
 

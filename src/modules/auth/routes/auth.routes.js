@@ -23,8 +23,11 @@ import {
 
 const router = express.Router();
 
+// GOOGLE OAUTH ROUTES
 router.get("/google", googleLogin);
 router.get("/google/callback", googleCallback);
+
+// AUTHENTICATION ROUTES
 router.post("/register", validate(registerSchema), register);
 router.post(
   "/create-hr",
@@ -34,9 +37,9 @@ router.post(
   createHrUser,
 );
 router.post("/login", validate(loginSchema), login);
-router.get("/me", authenticate, getMe);
 router.post("/logout", logout);
 router.post("/refresh", validate(refreshSchema), refresh);
+router.get("/me", authenticate, getMe);
 router.post(
   "/change-password",
   authenticate,
