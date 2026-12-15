@@ -34,7 +34,13 @@ async function findEmploymentByUserId(userId) {
 async function createUserWithProfile(
   email,
   password,
-  { role = 'user', fullName = '', profilePicture = '', employmentDetails } = {}
+  {
+    role = 'user',
+    createdWith = 'platform',
+    fullName = '',
+    profilePicture = '',
+    employmentDetails,
+  } = {}
 ) {
   const session = await mongoose.startSession();
 
@@ -49,7 +55,9 @@ async function createUserWithProfile(
         throw error;
       }
 
-      [user] = await User.create([{ email, password, role }], { session });
+      [user] = await User.create([{ email, password, role, createdWith }], {
+        session,
+      });
       await Profile.create(
         [{ userId: user._id, fullName, profilePicture }],
         { session }

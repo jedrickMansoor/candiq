@@ -22,6 +22,11 @@ const userSchema = new mongoose.Schema(
       default: 'user',
       trim: true,
     },
+    createdWith: {
+      type: String,
+      enum: ['google', 'platform'],
+      default: 'platform',
+    },
   },
   { timestamps: true }
 );

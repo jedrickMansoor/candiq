@@ -149,6 +149,7 @@ async function findOrCreateGoogleUser(googleProfile) {
       googleProfile.email,
       randomBytes(32).toString('hex'),
       {
+        createdWith: 'google',
         fullName: googleProfile.fullName,
         profilePicture: googleProfile.profilePicture,
       }
