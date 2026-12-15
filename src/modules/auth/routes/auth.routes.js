@@ -1,39 +1,45 @@
-import express from 'express';
+import express from "express";
 import {
+  googleLogin,
+  googleCallback,
   register,
   createHrUser,
   login,
+  logout,
   refresh,
   changePassword,
-} from '../controllers/auth.controller.js';
-import authenticate from '../../../middlewares/auth.middleware.js';
-import { isAdmin, isManager } from '../../../middlewares/role.middleware.js';
-import validate from '../../../middlewares/validate.middleware.js';
+} from "../controllers/auth.controller.js";
+import authenticate from "../../../middlewares/auth.middleware.js";
+import { isAdmin, isManager } from "../../../middlewares/role.middleware.js";
+import validate from "../../../middlewares/validate.middleware.js";
 import {
   registerSchema,
   loginSchema,
   refreshSchema,
   changePasswordSchema,
   createHrUserSchema,
-} from '../validations/auth.validation.js';
+} from "../validations/auth.validation.js";
 
 const router = express.Router();
 
-router.post('/register', validate(registerSchema), register);
+router.get("/google", googleLogin);
+router.get("/google/callback", googleCallback);
+router.post("/register", validate(registerSchema), register);
 router.post(
-  '/create-hr',
+  "/create-hr",
   authenticate,
   isAdmin,
   validate(createHrUserSchema),
-  createHrUser
+  createHrUser,
 );
-router.post('/login', validate(loginSchema), login);
-router.post('/refresh', validate(refreshSchema), refresh);
+router.post("/login", validate(loginSchema), login);
+router.post("/logout", logout);
+router.post("/refresh", validate(refreshSchema), refresh);
 router.post(
-  '/change-password',
+  "/change-password",
   authenticate,
   validate(changePasswordSchema),
-  changePassword
+  changePassword,
 );
 
 export default router;

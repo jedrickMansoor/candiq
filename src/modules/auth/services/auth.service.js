@@ -16,6 +16,33 @@ import {
 } from '../repositories/auth.repository.js';
 
 const hrInitialPassword = 'abcd1610';
+function getAuthDocumentData(document) {
+  return document?.toObject?.() ?? (document || {});
+}
+
+async function createAuthenticatedResult(user) {
+  const [profile, employment] = await Promise.all([
+    findProfileByUserId(user._id),
+    findEmploymentByUserId(user._id),
+  ]);
+
+  return {
+    user,
+    profile: {
+      fullName: '',
+      profilePicture: '',
+      cv: {
+        url: '',
+        publicId: '',
+        originalName: '',
+      },
+      summary: '',
+      ...getAuthDocumentData(profile),
+    },
+    employment: getAuthDocumentData(employment),
+    tokens: generateTokenPair(user),
+  };
+}
 
 function getEmploymentDetails({
   department,
@@ -107,31 +134,7 @@ async function login(email, password) {
     throw error;
   }
 
-  const profile = await findProfileByUserId(user._id);
-  const employment = await findEmploymentByUserId(user._id);
-  const profileData =
-    profile?.toObject?.() ??
-    (profile ? profile : {});
-  const employmentData =
-    employment?.toObject?.() ??
-    (employment ? employment : {});
-
-  return {
-    user,
-    profile: {
-      fullName: '',
-      profilePicture: '',
-      cv: {
-        url: '',
-        publicId: '',
-        originalName: '',
-      },
-      summary: '',
-      ...profileData,
-    },
-    employment: employmentData,
-    tokens: generateTokenPair(user),
-  };
+  return createAuthenticatedResult(user);
 }
 
 async function refresh(refreshToken) {
@@ -192,4 +195,11 @@ async function changePassword(userId, oldPassword, newPassword) {
   return generateTokenPair(user);
 }
 
-export { register, createHrUser, login, refresh, changePassword };
+export {
+  register,
+  createHrUser,
+  login,
+  createAuthenticatedResult,
+  refresh,
+  changePassword,
+};

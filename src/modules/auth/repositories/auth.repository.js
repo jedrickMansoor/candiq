@@ -4,7 +4,11 @@ import Profile from '../../users/models/profile.model.js';
 import Employment from '../../employement/models/employment.model.js';
 
 async function findUserByEmail(email, session) {
-  return User.findOne({ email }).session(session);
+  const query = User.findOne({ email });
+  if (session) {
+    query.session(session);
+  }
+  return query;
 }
 
 async function findUserByEmailWithPassword(email) {
@@ -30,7 +34,7 @@ async function findEmploymentByUserId(userId) {
 async function createUserWithProfile(
   email,
   password,
-  { role = 'user', fullName = '', employmentDetails } = {}
+  { role = 'user', fullName = '', profilePicture = '', employmentDetails } = {}
 ) {
   const session = await mongoose.startSession();
 
@@ -46,7 +50,10 @@ async function createUserWithProfile(
       }
 
       [user] = await User.create([{ email, password, role }], { session });
-      await Profile.create([{ userId: user._id, fullName }], { session });
+      await Profile.create(
+        [{ userId: user._id, fullName, profilePicture }],
+        { session }
+      );
       await Employment.create(
         [{ user: user._id, ...employmentDetails }],
         { session }

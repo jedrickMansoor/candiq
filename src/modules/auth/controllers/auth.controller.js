@@ -1,5 +1,68 @@
+import { randomBytes, timingSafeEqual } from 'node:crypto';
 import * as authService from '../services/auth.service.js';
-import { setTokenCookies } from '../../../utils/auth-cookie.utils.js';
+import * as googleService from '../services/google.service.js';
+import {
+  clearTokenCookies,
+  clearGoogleOAuthStateCookie,
+  setGoogleOAuthStateCookie,
+  setTokenCookies,
+} from '../../../utils/auth-cookie.utils.js';
+
+function statesMatch(queryState, cookieState) {
+  if (typeof queryState !== 'string' || typeof cookieState !== 'string') {
+    return false;
+  }
+
+  const queryStateBuffer = Buffer.from(queryState);
+  const cookieStateBuffer = Buffer.from(cookieState);
+  return (
+    queryStateBuffer.length === cookieStateBuffer.length &&
+    timingSafeEqual(queryStateBuffer, cookieStateBuffer)
+  );
+}
+
+function googleLogin(req, res, next) {
+  try {
+    const state = randomBytes(32).toString('hex');
+    const authorizationUrl = googleService.getGoogleAuthorizationUrl(state);
+    setGoogleOAuthStateCookie(res, state);
+    res.redirect(authorizationUrl);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function googleCallback(req, res, next) {
+  const state = req.query.state;
+  const cookieState = req.cookies.googleOAuthState;
+  clearGoogleOAuthStateCookie(res);
+
+  try {
+    if (req.query.error) {
+      const error = new Error('Google authentication was cancelled or denied');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (!statesMatch(state, cookieState)) {
+      const error = new Error('Invalid Google OAuth state');
+      error.statusCode = 401;
+      throw error;
+    }
+
+    if (!process.env.CLIENT_URL) {
+      const error = new Error('CLIENT_URL must be set for Google OAuth');
+      error.statusCode = 500;
+      throw error;
+    }
+
+    const result = await googleService.loginWithGoogle(req.query.code);
+    setTokenCookies(res, result.tokens);
+    res.redirect(`${process.env.CLIENT_URL}/auth/callback`);
+  } catch (error) {
+    next(error);
+  }
+}
 
 async function register(req, res, next) {
   try {
@@ -57,6 +120,15 @@ async function login(req, res, next) {
   }
 }
 
+function logout(req, res, next) {
+  try {
+    clearTokenCookies(res);
+    res.json({ message: 'Logout successful' });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function refresh(req, res, next) {
   try {
     const tokens = await authService.refresh(req.cookies.refreshToken);
@@ -82,4 +154,13 @@ async function changePassword(req, res, next) {
   }
 }
 
-export { register, createHrUser, login, refresh, changePassword };
+export {
+  googleLogin,
+  googleCallback,
+  register,
+  createHrUser,
+  login,
+  logout,
+  refresh,
+  changePassword,
+};
