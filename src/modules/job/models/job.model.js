@@ -1,0 +1,100 @@
+import mongoose from 'mongoose';
+
+const jobSchema = new mongoose.Schema(
+  {
+    title: {
+      type: String,
+      required: true,
+      trim: true,
+      maxlength: 150,
+    },
+    description: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    summary: {
+      type: String,
+      default: null,
+    },
+    requirements: {
+      type: [String],
+      required: true,
+    },
+    responsibilities: {
+      type: [String],
+      default: [],
+    },
+    department: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    employmentType: {
+      type: String,
+      enum: ['full-time', 'part-time', 'contract', 'internship', 'remote'],
+      required: true,
+    },
+    location: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    salary: {
+      min: {
+        type: Number,
+        min: 0,
+      },
+      max: {
+        type: Number,
+        min: 0,
+      },
+      currency: {
+        type: String,
+        default: 'PKR',
+      },
+    },
+    experience: {
+      min: {
+        type: Number,
+        min: 0,
+        default: 0,
+      },
+      max: {
+        type: Number,
+        min: 0,
+      },
+    },
+    skills: {
+      type: [String],
+      default: [],
+    },
+    vacancies: {
+      type: Number,
+      required: true,
+      min: 1,
+      default: 1,
+    },
+    deadline: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ['draft', 'published', 'closed'],
+      default: 'draft',
+    },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      required: true,
+    },
+  },
+  {
+    timestamps: true,
+  }
+);
+
+const Job = mongoose.model('Job', jobSchema);
+
+export default Job;

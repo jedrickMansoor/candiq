@@ -1,0 +1,88 @@
+import * as jobService from '../services/job.service.js';
+
+async function createJob(req, res, next) {
+  try {
+    const job = await jobService.createJob(req.body, req.user.id);
+    res.status(201).json({
+      message: 'Job created successfully',
+      job,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function updateJob(req, res, next) {
+  try {
+    const job = await jobService.updateJob(req.params.id, req.body);
+    res.json({
+      message: 'Job updated successfully',
+      job,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function updateJobStatus(req, res, next) {
+  try {
+    const { status } = req.body;
+    const job = await jobService.updateJobStatus(req.params.id, status);
+    res.json({
+      message: 'Job status updated successfully',
+      job,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getAllJobs(req, res, next) {
+  try {
+    const { page, limit } = res.locals.validatedQuery;
+    const result = await jobService.getAllJobs(page, limit);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getJobStats(req, res, next) {
+  try {
+    const stats = await jobService.getJobStats();
+    res.json(stats);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getJobById(req, res, next) {
+  try {
+    const job = await jobService.getJobById(req.params.id);
+    res.json({ job });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function deleteJob(req, res, next) {
+  try {
+    const job = await jobService.deleteJob(req.params.id);
+    res.json({
+      message: 'Job deleted successfully',
+      job,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export {
+  createJob,
+  updateJob,
+  updateJobStatus,
+  getAllJobs,
+  getJobStats,
+  getJobById,
+  deleteJob,
+};

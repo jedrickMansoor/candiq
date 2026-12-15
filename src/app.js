@@ -1,0 +1,55 @@
+import express from 'express';
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import userRoutes from './modules/users/routes/user.routes.js';
+import authRoutes from './modules/auth/routes/auth.routes.js';
+import jobRoutes from './modules/job/routes/job.routes.js';
+import applicantRoutes from './modules/applicant/routes/applicant.routes.js';
+import interviewRoutes from './modules/interview/routes/interview.routes.js';
+import analyticsRoutes from './modules/analytics/analytics.routes.js';
+import employmentRoutes from './modules/employement/routes/employment.routes.js';
+import notificationRoutes from './modules/notification/routes/notification.routes.js';
+
+const app = express();
+
+app.use(
+  cors({
+    origin: 'http://localhost:5173',
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
+);
+
+app.use(express.json());
+app.use(cookieParser());
+app.use('/api/users', userRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/jobs', jobRoutes);
+app.use('/api/applicants', applicantRoutes);
+app.use('/api/interviews', interviewRoutes);
+app.use('/api/analytics', analyticsRoutes);
+app.use('/api/employement', employmentRoutes);
+app.use('/api/notifications', notificationRoutes);
+
+app.get('/test', (req, res) => {
+  res.json({ message: 'Server is running' });
+});
+
+app.use((req, res) => {
+  res.status(404).json({ message: 'Route not found' });
+});
+
+app.use((error, req, res, next) => {
+  const statusCode = error.statusCode || 500;
+
+  if (statusCode === 500) {
+    console.error(error);
+  }
+
+  res.status(statusCode).json({
+    message: statusCode === 500 ? 'Internal server error' : error.message,
+  });
+});
+
+export default app;

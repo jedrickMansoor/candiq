@@ -1,0 +1,89 @@
+import Applicant from '../models/applicant.model.js';
+import JobQuestion from '../../job/models/job-question.model.js';
+
+function create(applicantData) {
+  return Applicant.create(applicantData);
+}
+
+function countQuestionsForJob(jobId, questionIds) {
+  return JobQuestion.countDocuments({
+    job: jobId,
+    _id: { $in: questionIds },
+  });
+}
+
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function createFilter({ jobId, status, search }) {
+  return {
+    ...(jobId ? { job: jobId } : {}),
+    ...(status ? { status } : {}),
+    ...(search
+      ? {
+          $or: [
+            { applicantName: { $regex: escapeRegex(search), $options: 'i' } },
+            { email: { $regex: escapeRegex(search), $options: 'i' } },
+          ],
+        }
+      : {}),
+  };
+}
+
+function findAll({ jobId, status, search, sort, skip, limit }) {
+  const filter = createFilter({ jobId, status, search });
+  const sortOrder =
+    sort === 'score'
+      ? { 'matching.score': -1, createdAt: -1 }
+      : { createdAt: -1 };
+
+  return Applicant.find(filter)
+    .populate('answers.question')
+    .populate('job', 'title')
+    .sort(sortOrder)
+    .skip(skip)
+    .limit(limit)
+    .lean();
+}
+
+function countAll({ jobId, status, search }) {
+  return Applicant.countDocuments(createFilter({ jobId, status, search }));
+}
+
+function findById(id) {
+  return Applicant.findById(id).populate('answers.question').lean();
+}
+
+function findStatusById(id) {
+  return Applicant.findById(id).select('status').lean();
+}
+
+function updateStatusById(id, currentStatus, status, reviewedBy, reviewedAt) {
+  const filter = { _id: id };
+  if (currentStatus === 'pending') {
+    filter.$or = [
+      { status: 'pending' },
+      { status: { $exists: false } },
+      { status: null },
+    ];
+  } else {
+    filter.status = currentStatus;
+  }
+
+  return Applicant.findOneAndUpdate(
+    filter,
+    { $set: { status, reviewedBy, reviewedAt } },
+    { returnDocument: 'after', runValidators: true }
+  );
+}
+
+export {
+  create,
+  countQuestionsForJob,
+  findAll,
+  countAll,
+  findById,
+  findStatusById,
+  updateStatusById,
+};

@@ -1,0 +1,89 @@
+import Interview from '../models/interview.model.js';
+import Applicant from '../../applicant/models/applicant.model.js';
+import Job from '../../job/models/job.model.js';
+
+function findApplicantById(id) {
+  return Applicant.findById(id).select('job').lean();
+}
+
+function findJobById(id) {
+  return Job.findById(id).select('_id').lean();
+}
+
+function create(interviewData, session) {
+  return new Interview(interviewData).save({ session });
+}
+
+function findById(id, session) {
+  const query = Interview.findById(id);
+  if (session) {
+    query.session(session);
+  }
+  return query.lean();
+}
+
+async function createFilter({ jobId, status, search }) {
+  const filter = {
+    ...(jobId ? { jobId } : {}),
+    ...(status ? { status } : {}),
+  };
+
+  if (search) {
+    const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchingApplicants = await Applicant.find({
+      $or: [
+        { applicantName: { $regex: escapedSearch, $options: 'i' } },
+        { email: { $regex: escapedSearch, $options: 'i' } },
+      ],
+    })
+      .select('_id')
+      .lean();
+    filter.applicantId = { $in: matchingApplicants.map(({ _id }) => _id) };
+  }
+
+  return filter;
+}
+
+async function findAll({ jobId, status, search, skip, limit }) {
+  const filter = await createFilter({ jobId, status, search });
+
+  return Interview.find(filter)
+    .populate('applicantId', 'applicantName email status')
+    .populate('jobId', 'title')
+    .sort({ createdAt: -1, _id: -1 })
+    .skip(skip)
+    .limit(limit)
+    .lean();
+}
+
+async function countAll({ jobId, status, search }) {
+  const filter = await createFilter({ jobId, status, search });
+  return Interview.countDocuments(filter);
+}
+
+function updateById(id, changes, session) {
+  return Interview.findByIdAndUpdate(
+    id,
+    { $set: changes },
+    { returnDocument: 'after', runValidators: true, session }
+  );
+}
+
+function updateApplicantStatus(applicantId, status, session) {
+  return Applicant.findByIdAndUpdate(
+    applicantId,
+    { $set: { status } },
+    { returnDocument: 'after', runValidators: true, session }
+  );
+}
+
+export {
+  findApplicantById,
+  findJobById,
+  create,
+  findById,
+  findAll,
+  countAll,
+  updateById,
+  updateApplicantStatus,
+};

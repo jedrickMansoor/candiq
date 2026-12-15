@@ -1,0 +1,59 @@
+import { z } from 'zod';
+
+const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, 'Invalid ID');
+
+const interviewStatusSchema = z.enum([
+  'scheduled',
+  'completed',
+  'cancelled',
+  'no_show',
+]);
+
+const interviewDetailsSchema = z
+  .object({
+    scheduledAt: z.coerce.date().nullable().optional(),
+    location: z.string().trim().optional(),
+    meetingLink: z.string().trim().optional(),
+    notes: z.string().trim().optional(),
+  })
+  .strict();
+
+const createInterviewSchema = z
+  .object({
+    applicantId: objectIdSchema,
+    jobId: objectIdSchema,
+    interview: interviewDetailsSchema.optional(),
+  })
+  .strict();
+
+const getInterviewsQuerySchema = z
+  .object({
+    jobId: objectIdSchema.optional(),
+    status: interviewStatusSchema.optional(),
+    search: z.string().trim().min(1).optional(),
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(8),
+  })
+  .strict();
+
+const updateInterviewSchema = z
+  .object({
+    interview: interviewDetailsSchema,
+  })
+  .strict()
+  .refine(({ interview }) => Object.keys(interview).length > 0, {
+    message: 'At least one interview detail is required',
+  });
+
+const updateInterviewStatusSchema = z
+  .object({
+    status: interviewStatusSchema,
+  })
+  .strict();
+
+export {
+  createInterviewSchema,
+  getInterviewsQuerySchema,
+  updateInterviewSchema,
+  updateInterviewStatusSchema,
+};
