@@ -9,6 +9,7 @@ const httpServer = createServer(app);
 
 async function startServer() {
   await dbConnect();
+  // socket
   initializeSocket(httpServer);
   httpServer.listen(port, () => {
     console.log(`Server listening on port ${port}`);
