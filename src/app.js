@@ -9,6 +9,7 @@ import interviewRoutes from './modules/interview/routes/interview.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import employmentRoutes from './modules/employement/routes/employment.routes.js';
 import notificationRoutes from './modules/notification/routes/notification.routes.js';
+import zoomRoutes from './modules/zoom/routes/zoom.routes.js';
 
 const app = express();
 
@@ -31,6 +32,7 @@ app.use('/api/interviews', interviewRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/employement', employmentRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/zoom', zoomRoutes);
 
 app.get('/test', (req, res) => {
   res.json({ message: 'Server is running' });

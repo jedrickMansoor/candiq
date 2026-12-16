@@ -1,6 +1,9 @@
 import express from 'express';
 import authenticate from '../../../middlewares/auth.middleware.js';
-import { isAdminAndHr } from '../../../middlewares/role.middleware.js';
+import {
+  allowRoles,
+  isAdminAndHr,
+} from '../../../middlewares/role.middleware.js';
 import validate from '../../../middlewares/validate.middleware.js';
 import {
   createInterviewSchema,
@@ -13,6 +16,7 @@ import {
   getAllInterviews,
   updateInterview,
   updateInterviewStatus,
+  getInterviewStartUrl,
 } from '../controllers/interview.controller.js';
 
 const router = express.Router();
@@ -30,6 +34,12 @@ router.post(
   isAdminAndHr,
   validate(createInterviewSchema),
   createInterview
+);
+router.get(
+  '/:id/start-url',
+  authenticate,
+  allowRoles('admin', 'manager', 'hr'),
+  getInterviewStartUrl
 );
 router.patch(
   '/:id/status',

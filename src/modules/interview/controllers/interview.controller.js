@@ -2,7 +2,10 @@ import * as interviewService from '../services/interview.service.js';
 
 async function createInterview(req, res, next) {
   try {
-    const interview = await interviewService.createInterview(req.body);
+    const interview = await interviewService.createInterview(
+      req.user.id,
+      req.body
+    );
     res.status(201).json({
       message: 'Interview created successfully',
       interview,
@@ -27,6 +30,7 @@ async function updateInterview(req, res, next) {
   try {
     const interview = await interviewService.updateInterview(
       req.params.id,
+      req.user.id,
       req.body.interview
     );
     res.json({
@@ -42,6 +46,7 @@ async function updateInterviewStatus(req, res, next) {
   try {
     const interview = await interviewService.updateInterviewStatus(
       req.params.id,
+      req.user.id,
       req.body.status
     );
     res.json({
@@ -53,9 +58,26 @@ async function updateInterviewStatus(req, res, next) {
   }
 }
 
+async function getInterviewStartUrl(req, res, next) {
+  try {
+    const result = await interviewService.getInterviewStartUrl(
+      req.params.id,
+      req.user.id
+    );
+
+    res.json({
+      message: 'Interview start URL retrieved successfully',
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export {
   createInterview,
   getAllInterviews,
   updateInterview,
   updateInterviewStatus,
+  getInterviewStartUrl,
 };

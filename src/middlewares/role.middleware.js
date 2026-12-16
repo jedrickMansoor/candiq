@@ -12,10 +12,11 @@ function requireRoles(...allowedRoles) {
   };
 }
 
-const isAdmin = requireRoles('admin');
-const isManager = requireRoles('manager');
-const isHr = requireRoles('hr');
-const isUser = requireRoles('user');
-const isAdminAndHr = requireRoles('admin', 'hr');
+const allowRoles = requireRoles;
+const isAdmin = allowRoles('admin');
+const isManager = allowRoles('manager');
+const isHr = allowRoles('hr');
+const isUser = allowRoles('user');
+const isAdminAndHr = allowRoles('admin', 'hr');
 
-export { isAdmin, isManager, isHr, isUser, isAdminAndHr };
+export { allowRoles, isAdmin, isManager, isHr, isUser, isAdminAndHr };

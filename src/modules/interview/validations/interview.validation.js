@@ -15,6 +15,8 @@ const interviewDetailsSchema = z
     location: z.string().trim().optional(),
     meetingLink: z.string().trim().optional(),
     notes: z.string().trim().optional(),
+    duration: z.coerce.number().int().min(1).max(1440).optional(),
+    timezone: z.string().trim().min(1).optional(),
   })
   .strict();
 
@@ -22,6 +24,9 @@ const createInterviewSchema = z
   .object({
     applicantId: objectIdSchema,
     jobId: objectIdSchema,
+    scheduledAt: z.coerce.date().optional(),
+    duration: z.coerce.number().int().min(1).max(1440).optional(),
+    timezone: z.string().trim().min(1).optional(),
     interview: interviewDetailsSchema.optional(),
   })
   .strict();

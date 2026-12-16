@@ -7,7 +7,7 @@ function findApplicantById(id) {
 }
 
 function findJobById(id) {
-  return Job.findById(id).select('_id').lean();
+  return Job.findById(id).select('_id title').lean();
 }
 
 function create(interviewData, session) {
@@ -15,7 +15,9 @@ function create(interviewData, session) {
 }
 
 function findById(id, session) {
-  const query = Interview.findById(id);
+  const query = Interview.findById(id)
+    .select('-zoomMeeting.startUrl -zoomMeeting.password')
+    .populate('jobId', 'title');
   if (session) {
     query.session(session);
   }
@@ -48,6 +50,7 @@ async function findAll({ jobId, status, search, skip, limit }) {
   const filter = await createFilter({ jobId, status, search });
 
   return Interview.find(filter)
+    .select('-zoomMeeting.startUrl -zoomMeeting.password')
     .populate('applicantId', 'applicantName email status')
     .populate('jobId', 'title')
     .sort({ createdAt: -1, _id: -1 })
@@ -66,7 +69,7 @@ function updateById(id, changes, session) {
     id,
     { $set: changes },
     { returnDocument: 'after', runValidators: true, session }
-  );
+  ).select('-zoomMeeting.startUrl -zoomMeeting.password');
 }
 
 function updateApplicantStatus(applicantId, status, session) {

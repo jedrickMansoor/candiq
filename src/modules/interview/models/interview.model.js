@@ -12,6 +12,11 @@ const interviewSchema = new mongoose.Schema(
       ref: "Job",
       required: true,
     },
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
     status: {
       type: String,
       enum: ["scheduled", "completed", "cancelled", "no_show"],
@@ -36,6 +41,51 @@ const interviewSchema = new mongoose.Schema(
         type: String,
         trim: true,
         default: "",
+      },
+    },
+    zoomMeeting: {
+      meetingId: {
+        type: String,
+        default: null,
+      },
+      hostEmail: {
+        type: String,
+        lowercase: true,
+        trim: true,
+        default: null,
+      },
+      password: {
+        type: String,
+        default: null,
+        select: false,
+      },
+      startUrl: {
+        type: String,
+        default: null,
+        select: false,
+      },
+      joinUrl: {
+        type: String,
+        default: null,
+      },
+      timezone: {
+        type: String,
+        default: "Asia/Karachi",
+      },
+    },
+    googleCalendar: {
+      eventId: {
+        type: String,
+        default: null,
+      },
+      calendarId: {
+        type: String,
+        default: null,
+      },
+      syncStatus: {
+        type: String,
+        enum: ["pending", "synced", "failed"],
+        default: "pending",
       },
     },
   },
