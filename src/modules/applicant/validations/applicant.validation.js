@@ -93,6 +93,7 @@ const analysisResultSchema = z
     applicantName: z.string().nullable(),
     email: z.string().nullable(),
     phone: z.string().nullable(),
+    experience: z.string().nullable(),
     aiAnalysis: z
       .object({
         summary: z.string(),
