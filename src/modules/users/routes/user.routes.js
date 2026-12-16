@@ -53,7 +53,6 @@ router.patch(
   uploadPdf('cv'),
   uploadProfileCv
 );
-router.patch('/cv', authenticate, uploadPdf('cv'), uploadProfileCv);
 router.patch(
   '/profile-picture',
   authenticate,
