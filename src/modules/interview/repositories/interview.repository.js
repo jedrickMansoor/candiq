@@ -3,7 +3,9 @@ import Applicant from '../../applicant/models/applicant.model.js';
 import Job from '../../job/models/job.model.js';
 
 function findApplicantById(id) {
-  return Applicant.findById(id).select('job').lean();
+  return Applicant.findById(id)
+    .select('job applicantName email')
+    .lean();
 }
 
 function findJobById(id) {

@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
+import { randomBytes } from 'node:crypto';
 import {
   verifyRefreshToken,
 } from '../../../utils/jwt/jwt.utils.js';
@@ -15,8 +16,12 @@ import {
   findProfileByUserId,
   findEmploymentByUserId,
 } from '../repositories/auth.repository.js';
+import { sendEmail } from '../../../services/email.service.js';
+import {
+  hrAccountCreatedEmailTemplate,
+  welcomeEmailTemplate,
+} from '../../../templates/emails/index.js';
 
-const hrInitialPassword = 'abcd1610';
 function getAuthDocumentData(document) {
   return document?.toObject?.() ?? (document || {});
 }
@@ -117,6 +122,16 @@ async function register({
       salary,
     }),
   });
+
+  await sendEmail({
+    to: user.email,
+    subject: 'Welcome to CandiQ',
+    html: welcomeEmailTemplate({
+      userName: fullName.trim() || user.email,
+    }),
+    text: `Welcome to CandiQ, ${fullName.trim() || user.email}!`,
+  });
+
   return { user, tokens: generateTokenPair(user) };
 }
 
@@ -135,9 +150,10 @@ async function createHrUser({
     throw error;
   }
 
-  return createUserWithProfile(
+  const temporaryPassword = randomBytes(24).toString('hex');
+  const user = await createUserWithProfile(
     email.trim().toLowerCase(),
-    hrInitialPassword,
+    temporaryPassword,
     {
       role: 'hr',
       fullName: fullName.trim(),
@@ -150,6 +166,19 @@ async function createHrUser({
       }),
     }
   );
+
+  await sendEmail({
+    to: user.email,
+    subject: 'Your CandiQ HR Account',
+    html: hrAccountCreatedEmailTemplate({
+      hrName: fullName.trim(),
+      email: user.email,
+      password: temporaryPassword,
+    }),
+    text: `Welcome to CandiQ, ${fullName.trim()}. Your temporary password is ${temporaryPassword}. Change it after signing in.`,
+  });
+
+  return user;
 }
 
 async function login(email, password) {

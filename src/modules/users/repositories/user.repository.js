@@ -6,6 +6,17 @@ function findById(id) {
   return User.findById(id).select('-password').lean();
 }
 
+function updateRoleById(id, role) {
+  const filter = role === 'hr' ? { _id: id, role: { $ne: 'hr' } } : { _id: id };
+  return User.findOneAndUpdate(
+    filter,
+    { $set: { role } },
+    { returnDocument: 'after', runValidators: true }
+  )
+    .select('-password')
+    .lean();
+}
+
 function findIdsByRoles(roles) {
   return User.find({ role: { $in: roles } })
     .select('_id')
@@ -91,4 +102,10 @@ function findAll({ page, limit, search, role }) {
   }));
 }
 
-export { findById, findIdsByRoles, findAll, findEmploymentByUserId };
+export {
+  findById,
+  updateRoleById,
+  findIdsByRoles,
+  findAll,
+  findEmploymentByUserId,
+};

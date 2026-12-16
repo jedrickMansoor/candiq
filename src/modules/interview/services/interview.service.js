@@ -5,12 +5,50 @@ import {
   deleteZoomMeeting,
   getZoomMeetingStartUrl,
 } from '../../zoom/services/zoom.service.js';
+import { sendEmail } from '../../../services/email.service.js';
+import { interviewScheduledEmailTemplate } from '../../../templates/emails/index.js';
 import * as interviewRepository from '../repositories/interview.repository.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
   error.statusCode = 400;
   return error;
+}
+
+async function sendInterviewEmail({
+  applicant,
+  jobTitle,
+  scheduledAt,
+  duration,
+  timezone,
+  joinUrl,
+  rescheduled = false,
+}) {
+  if (!applicant?.email) {
+    const error = new Error('Applicant email is unavailable');
+    error.statusCode = 422;
+    throw error;
+  }
+
+  const applicantName = applicant.applicantName?.trim() || 'Applicant';
+  const subject = rescheduled
+    ? 'Your interview has been rescheduled'
+    : 'Your interview has been scheduled';
+
+  await sendEmail({
+    to: applicant.email,
+    subject,
+    html: interviewScheduledEmailTemplate({
+      applicantName,
+      jobTitle,
+      scheduledAt,
+      duration,
+      timezone,
+      joinUrl,
+      rescheduled,
+    }),
+    text: `${subject}. Position: ${jobTitle}. Date: ${new Date(scheduledAt).toISOString()} (${timezone}). Duration: ${duration} minutes. Join: ${joinUrl}`,
+  });
 }
 
 async function createInterview(userId, interviewData) {
@@ -28,6 +66,11 @@ async function createInterview(userId, interviewData) {
   if (!applicant) {
     const error = new Error('Applicant not found');
     error.statusCode = 404;
+    throw error;
+  }
+  if (!applicant.email) {
+    const error = new Error('Applicant email is unavailable');
+    error.statusCode = 422;
     throw error;
   }
 
@@ -55,14 +98,15 @@ async function createInterview(userId, interviewData) {
     throw invalidRequest('A valid interview date is required');
   }
 
+  const duration = interviewData.duration || interviewDuration || 30;
+  const timezone =
+    interviewData.timezone || interviewTimezone || 'Asia/Karachi';
+
   const zoomMeeting = await createZoomMeeting(userId, {
     topic: `${job.title} - Interview`,
     scheduledAt,
-    duration: interviewData.duration || interviewDuration || 30,
-    timezone:
-      interviewData.timezone ||
-      interviewTimezone ||
-      'Asia/Karachi',
+    duration,
+    timezone,
     agenda: interviewData.interview?.notes || '',
   });
   const zoomMeetingToSave = { ...zoomMeeting };
@@ -128,6 +172,15 @@ async function createInterview(userId, interviewData) {
     delete result.zoomMeeting.password;
   }
 
+  await sendInterviewEmail({
+    applicant,
+    jobTitle: job.title,
+    scheduledAt,
+    duration,
+    timezone,
+    joinUrl: zoomMeeting.joinUrl,
+  });
+
   return result;
 }
 
@@ -184,10 +237,20 @@ async function updateInterview(id, userId, interviewDetails) {
       currentInterview.interview?.scheduledAt,
       interviewDetails.scheduledAt
     );
+  let applicantForEmail;
 
   if (scheduledAtChanged) {
     if (!currentInterview.zoomMeeting?.meetingId) {
       throw invalidRequest('Zoom meeting does not exist');
+    }
+
+    applicantForEmail = await interviewRepository.findApplicantById(
+      currentInterview.applicantId
+    );
+    if (!applicantForEmail?.email) {
+      const error = new Error('Applicant email is unavailable');
+      error.statusCode = 422;
+      throw error;
     }
 
     await updateZoomMeeting(
@@ -257,6 +320,23 @@ async function updateInterview(id, userId, interviewDetails) {
     });
   } finally {
     await session.endSession();
+  }
+
+  if (scheduledAtChanged) {
+    await sendInterviewEmail({
+      applicant: applicantForEmail,
+      jobTitle: currentInterview.jobId.title,
+      scheduledAt: interviewDetails.scheduledAt,
+      duration: interviewDetails.duration || 30,
+      timezone:
+        interviewDetails.timezone ||
+        currentInterview.zoomMeeting.timezone ||
+        'Asia/Karachi',
+      joinUrl:
+        currentInterview.zoomMeeting.joinUrl ||
+        currentInterview.interview?.meetingLink,
+      rescheduled: true,
+    });
   }
 
   return updatedInterview;

@@ -28,4 +28,10 @@ const getUsersQuerySchema = z
   })
   .strict();
 
-export { updateProfileSchema, getUsersQuerySchema };
+const updateUserRoleSchema = z
+  .object({
+    role: z.enum(['admin', 'manager', 'hr', 'user']),
+  })
+  .strict();
+
+export { updateProfileSchema, getUsersQuerySchema, updateUserRoleSchema };

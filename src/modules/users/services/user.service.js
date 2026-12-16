@@ -2,6 +2,8 @@ import mongoose from 'mongoose';
 import * as userRepository from '../repositories/user.repository.js';
 import * as profileRepository from '../repositories/profile.repository.js';
 import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/uploadPdf.js';
+import { sendEmail } from '../../../services/email.service.js';
+import { hrRoleAssignedEmailTemplate } from '../../../templates/emails/index.js';
 
 async function getUser(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -61,6 +63,40 @@ async function getUsers(query) {
   };
 }
 
+async function updateUserRole(userId, role) {
+  if (!mongoose.isValidObjectId(userId)) {
+    const error = new Error('Invalid user id');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const user = await userRepository.updateRoleById(userId, role);
+  if (!user) {
+    const existingUser = await userRepository.findById(userId);
+    if (!existingUser) {
+      const error = new Error('User not found');
+      error.statusCode = 404;
+      throw error;
+    }
+
+    return existingUser;
+  }
+
+  if (role === 'hr') {
+    const profile = await profileRepository.findNameAndPictureByUserId(userId);
+    const hrName = profile?.fullName || user.email;
+
+    await sendEmail({
+      to: user.email,
+      subject: 'Your CandiQ account is now an HR account',
+      html: hrRoleAssignedEmailTemplate({ hrName }),
+      text: `Hello ${hrName}, your CandiQ account role has been updated to HR.`,
+    });
+  }
+
+  return user;
+}
+
 async function fetchAllHrAndAdminsId() {
   return userRepository.findIdsByRoles(['hr', 'admin']);
 }
@@ -107,6 +143,7 @@ export {
   getUser,
   getSenderWithProfile,
   getUsers,
+  updateUserRole,
   fetchAllHrAndAdminsId,
   fetchAllAdminsId,
   fetchAllHrId,

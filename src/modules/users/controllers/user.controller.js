@@ -18,6 +18,22 @@ async function getUsers(req, res, next) {
   }
 }
 
+async function updateUserRole(req, res, next) {
+  try {
+    const user = await userService.updateUserRole(req.params.id, req.body.role);
+    res.json({
+      message: 'User role updated successfully',
+      user: {
+        id: user._id,
+        email: user.email,
+        role: user.role,
+      },
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function updateProfile(req, res, next) {
   try {
     const profile = await userService.updateProfile(req.user.id, req.body);
@@ -48,4 +64,4 @@ async function uploadProfileCv(req, res, next) {
   }
 }
 
-export { getUser, getUsers, updateProfile, uploadProfileCv };
+export { getUser, getUsers, updateUserRole, updateProfile, uploadProfileCv };

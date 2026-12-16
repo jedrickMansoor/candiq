@@ -56,7 +56,7 @@ function findById(id) {
 }
 
 function findStatusById(id) {
-  return Applicant.findById(id).select('status').lean();
+  return Applicant.findById(id).select('status applicantName email').lean();
 }
 
 function updateStatusById(id, currentStatus, status, reviewedBy, reviewedAt) {

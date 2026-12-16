@@ -4,6 +4,8 @@ import {
   createUserWithProfile,
   findUserByEmail,
 } from '../repositories/auth.repository.js';
+import { sendEmail } from '../../../services/email.service.js';
+import { welcomeEmailTemplate } from '../../../templates/emails/index.js';
 
 function getGoogleOAuthConfig() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
@@ -141,11 +143,11 @@ async function getVerifiedGoogleProfile(code, config) {
 async function findOrCreateGoogleUser(googleProfile) {
   let user = await findUserByEmail(googleProfile.email);
   if (user) {
-    return user;
+    return { user, isNew: false };
   }
 
   try {
-    return await createUserWithProfile(
+    user = await createUserWithProfile(
       googleProfile.email,
       randomBytes(32).toString('hex'),
       {
@@ -154,6 +156,7 @@ async function findOrCreateGoogleUser(googleProfile) {
         profilePicture: googleProfile.profilePicture,
       }
     );
+    return { user, isNew: true };
   } catch (error) {
     if (error.code !== 11000) {
       throw error;
@@ -163,7 +166,7 @@ async function findOrCreateGoogleUser(googleProfile) {
     if (!user) {
       throw error;
     }
-    return user;
+    return { user, isNew: false };
   }
 }
 
@@ -176,7 +179,19 @@ async function loginWithGoogle(code) {
 
   const config = getGoogleOAuthConfig();
   const googleProfile = await getVerifiedGoogleProfile(code, config);
-  const user = await findOrCreateGoogleUser(googleProfile);
+  const { user, isNew } = await findOrCreateGoogleUser(googleProfile);
+
+  if (isNew) {
+    await sendEmail({
+      to: user.email,
+      subject: 'Welcome to CandiQ',
+      html: welcomeEmailTemplate({
+        userName: googleProfile.fullName || user.email,
+      }),
+      text: `Welcome to CandiQ, ${googleProfile.fullName || user.email}!`,
+    });
+  }
+
   return authService.createAuthenticatedResult(user);
 }
 

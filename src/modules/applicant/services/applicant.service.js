@@ -3,6 +3,8 @@ import * as applicantRepository from '../repositories/applicant.repository.js';
 import * as jobRepository from '../../job/repositories/job.repository.js';
 import * as profileRepository from '../../users/repositories/profile.repository.js';
 import { analyzeApplicantCV } from './ai.service.js';
+import { sendEmail } from '../../../services/email.service.js';
+import { shortlistedEmailTemplate } from '../../../templates/emails/index.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -167,6 +169,16 @@ async function updateApplicantStatus(id, status, reviewerId) {
     );
   }
 
+  if (
+    status === 'shortlisted' &&
+    currentStatus !== 'shortlisted' &&
+    !applicant.email
+  ) {
+    const error = new Error('Applicant email is unavailable');
+    error.statusCode = 422;
+    throw error;
+  }
+
   const updatedApplicant = await applicantRepository.updateStatusById(
     id,
     currentStatus,
@@ -186,6 +198,18 @@ async function updateApplicantStatus(id, status, reviewerId) {
     const error = new Error('Applicant status changed concurrently; retry the request');
     error.statusCode = 409;
     throw error;
+  }
+
+  if (status === 'shortlisted' && currentStatus !== 'shortlisted') {
+    const applicantName =
+      updatedApplicant.applicantName?.trim() || 'Applicant';
+
+    await sendEmail({
+      to: updatedApplicant.email,
+      subject: 'Your application has been shortlisted',
+      html: shortlistedEmailTemplate({ applicantName }),
+      text: `Congratulations, ${applicantName}! Your application has been shortlisted.`,
+    });
   }
 
   return updatedApplicant;
