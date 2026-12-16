@@ -188,7 +188,6 @@ async function loginWithGoogle(code) {
       html: welcomeEmailTemplate({
         userName: googleProfile.fullName || user.email,
       }),
-      text: `Welcome to CandiQ, ${googleProfile.fullName || user.email}!`,
     });
   }
 

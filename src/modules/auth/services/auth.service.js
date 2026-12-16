@@ -129,7 +129,6 @@ async function register({
     html: welcomeEmailTemplate({
       userName: fullName.trim() || user.email,
     }),
-    text: `Welcome to CandiQ, ${fullName.trim() || user.email}!`,
   });
 
   return { user, tokens: generateTokenPair(user) };
@@ -175,7 +174,6 @@ async function createHrUser({
       email: user.email,
       password: temporaryPassword,
     }),
-    text: `Welcome to CandiQ, ${fullName.trim()}. Your temporary password is ${temporaryPassword}. Change it after signing in.`,
   });
 
   return user;

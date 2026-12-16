@@ -7,7 +7,6 @@ const testEmail = async () => {
       to: 'bdep24240@gmail.com',
       subject: 'Candiq Email Test',
       html: '<h1>Hello!</h1><p>Your Candiq email service is working.</p>',
-      text: 'Your Candiq email service is working.',
     });
 
     console.log('Email submitted successfully:', result);

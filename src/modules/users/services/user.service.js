@@ -90,7 +90,6 @@ async function updateUserRole(userId, role) {
       to: user.email,
       subject: 'Your CandiQ account is now an HR account',
       html: hrRoleAssignedEmailTemplate({ hrName }),
-      text: `Hello ${hrName}, your CandiQ account role has been updated to HR.`,
     });
   }
 

@@ -208,7 +208,6 @@ async function updateApplicantStatus(id, status, reviewerId) {
       to: updatedApplicant.email,
       subject: 'Your application has been shortlisted',
       html: shortlistedEmailTemplate({ applicantName }),
-      text: `Congratulations, ${applicantName}! Your application has been shortlisted.`,
     });
   }
 

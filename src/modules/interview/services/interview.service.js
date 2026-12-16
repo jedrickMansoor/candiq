@@ -47,7 +47,6 @@ async function sendInterviewEmail({
       joinUrl,
       rescheduled,
     }),
-    text: `${subject}. Position: ${jobTitle}. Date: ${new Date(scheduledAt).toISOString()} (${timezone}). Duration: ${duration} minutes. Join: ${joinUrl}`,
   });
 }
 
