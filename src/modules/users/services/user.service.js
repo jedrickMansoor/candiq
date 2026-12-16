@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import * as userRepository from '../repositories/user.repository.js';
 import * as profileRepository from '../repositories/profile.repository.js';
 import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/uploadPdf.js';
+import { uploadImage as uploadImageToCloudinary, deleteCloudinaryAsset } from '../../../utils/cloudinary/uploadImage.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { hrRoleAssignedEmailTemplate } from '../../../templates/emails/index.js';
 
@@ -135,7 +136,83 @@ async function uploadProfileCv(userId, file) {
     throw error;
   }
 
+  if (
+    existingProfile.cv?.publicId &&
+    existingProfile.cv.publicId !== cv.publicId
+  ) {
+    await deleteCloudinaryAsset(existingProfile.cv.publicId);
+  }
+
   return profile.toObject();
+}
+
+async function uploadProfilePicture(userId, file) {
+  const existingProfile = await profileRepository.findByUserId(userId);
+  if (!existingProfile) {
+    const error = new Error('Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const image = await uploadImageToCloudinary(file);
+  const profile = await profileRepository.updateByUserId(userId, {
+    profilePicture: image.url,
+    profilePicturePublicId: image.publicId,
+  });
+  if (!profile) {
+    await deleteCloudinaryAsset(image.publicId);
+    const error = new Error('Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  let oldPublicId = existingProfile.profilePicturePublicId;
+  if (!oldPublicId && existingProfile.profilePicture) {
+    try {
+      const url = new URL(existingProfile.profilePicture);
+      if (url.hostname === 'res.cloudinary.com') {
+        const match = url.pathname.match(
+          /\/upload\/(?:v\d+\/)?(.+)\.[^/.]+$/
+        );
+        oldPublicId = match?.[1];
+      }
+    } catch {}
+  }
+  if (oldPublicId && oldPublicId !== image.publicId) {
+    await deleteCloudinaryAsset(oldPublicId);
+  }
+
+  return profile.toObject();
+}
+
+async function getProfilePicture(userId) {
+  const profile = await profileRepository.findByUserId(userId);
+  if (!profile) {
+    const error = new Error('Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  return profile.profilePicture || null;
+}
+
+async function getProfile(userId) {
+  const profile = await profileRepository.findByUserId(userId);
+  if (!profile) {
+    const error = new Error('Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  return profile;
+}
+
+async function getProfileCv(userId) {
+  const profile = await profileRepository.findByUserId(userId);
+  if (!profile) {
+    const error = new Error('Profile not found');
+    error.statusCode = 404;
+    throw error;
+  }
+  return profile.cv?.url ? profile.cv : null;
 }
 
 export {
@@ -148,4 +225,8 @@ export {
   fetchAllHrId,
   updateProfile,
   uploadProfileCv,
+  uploadProfilePicture,
+  getProfilePicture,
+  getProfile,
+  getProfileCv,
 };

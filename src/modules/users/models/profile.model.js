@@ -18,6 +18,11 @@ const profileSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    profilePicturePublicId: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     cv: {
       url: {
         type: String,

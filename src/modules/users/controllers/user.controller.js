@@ -64,4 +64,55 @@ async function uploadProfileCv(req, res, next) {
   }
 }
 
-export { getUser, getUsers, updateUserRole, updateProfile, uploadProfileCv };
+async function uploadProfilePicture(req, res, next) {
+  try {
+    if (!req.file) {
+      const error = new Error('An image file must be provided in the profilePicture field');
+      error.statusCode = 400;
+      throw error;
+    }
+    const profile = await userService.uploadProfilePicture(req.user.id, req.file);
+    res.json({ message: 'Profile picture uploaded successfully', profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getProfilePicture(req, res, next) {
+  try {
+    const profilePicture = await userService.getProfilePicture(req.user.id);
+    res.json({ profilePicture });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getProfileCv(req, res, next) {
+  try {
+    const cv = await userService.getProfileCv(req.user.id);
+    res.json({ cv });
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function getProfile(req, res, next) {
+  try {
+    const profile = await userService.getProfile(req.user.id);
+    res.json({ profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export {
+  getUser,
+  getUsers,
+  updateUserRole,
+  updateProfile,
+  uploadProfileCv,
+  uploadProfilePicture,
+  getProfilePicture,
+  getProfileCv,
+  getProfile,
+};
