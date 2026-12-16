@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   dateRangeQueryFields,
   isValidDateRange,
+  previousQueryField,
 } from '../../../utils/date-range.utils.js';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, 'Invalid ID');
@@ -123,6 +124,7 @@ const getApplicantsQuerySchema = z
     search: z.string().trim().min(1).optional(),
     sort: z.enum(['createdAt', 'score']).default('createdAt'),
     ...dateRangeQueryFields,
+    previous: previousQueryField,
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(8),
   })

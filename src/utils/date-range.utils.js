@@ -36,6 +36,15 @@ const dateRangeQueryFields = {
   max_date: dateOnlySchema.optional(),
 };
 
+const previousQueryField = z.preprocess(
+  (value) => {
+    if (value === 'true') return true;
+    if (value === 'false') return false;
+    return value;
+  },
+  z.boolean().default(false)
+);
+
 function isValidDateRange({ min_date, max_date }) {
   return !min_date || !max_date || min_date <= max_date;
 }
@@ -118,6 +127,18 @@ function createDateRangeFilter(
   return range;
 }
 
+function createDateRangeFilterWithPrevious(
+  { min_date, max_date, previous = false },
+  now = new Date(),
+  timeZone = DEFAULT_TIME_ZONE
+) {
+  if (!min_date && !max_date && previous) {
+    return undefined;
+  }
+
+  return createDateRangeFilter({ min_date, max_date }, now, timeZone);
+}
+
 function getCalendarDayBounds(now = new Date(), timeZone = DEFAULT_TIME_ZONE) {
   const today = getDateKey(now, timeZone);
   const tomorrow = addCalendarDays(today, 1);
@@ -132,7 +153,9 @@ function getCalendarDayBounds(now = new Date(), timeZone = DEFAULT_TIME_ZONE) {
 
 export {
   dateRangeQueryFields,
+  previousQueryField,
   isValidDateRange,
   createDateRangeFilter,
+  createDateRangeFilterWithPrevious,
   getCalendarDayBounds,
 };

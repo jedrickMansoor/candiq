@@ -8,7 +8,7 @@ import {
 import { sendEmail } from '../../../services/email.service.js';
 import { interviewScheduledEmailTemplate } from '../../../templates/emails/index.js';
 import {
-  createDateRangeFilter,
+  createDateRangeFilterWithPrevious,
   getCalendarDayBounds,
 } from '../../../utils/date-range.utils.js';
 import * as interviewRepository from '../repositories/interview.repository.js';
@@ -191,11 +191,16 @@ async function getAllInterviews({
   search,
   min_date,
   max_date,
+  previous,
   page,
   limit,
 }) {
   const skip = (page - 1) * limit;
-  const scheduledAtRange = createDateRangeFilter({ min_date, max_date });
+  const scheduledAtRange = createDateRangeFilterWithPrevious({
+    min_date,
+    max_date,
+    previous,
+  });
   const [interviews, total] = await Promise.all([
     interviewRepository.findAll({
       jobId,
