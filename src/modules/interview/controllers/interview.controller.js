@@ -26,6 +26,15 @@ async function getAllInterviews(req, res, next) {
   }
 }
 
+async function getInterviewById(req, res, next) {
+  try {
+    const interview = await interviewService.getInterviewById(req.params.id);
+    res.json({ interview });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function updateInterview(req, res, next) {
   try {
     const interview = await interviewService.updateInterview(
@@ -77,6 +86,7 @@ async function getInterviewStartUrl(req, res, next) {
 export {
   createInterview,
   getAllInterviews,
+  getInterviewById,
   updateInterview,
   updateInterviewStatus,
   getInterviewStartUrl,

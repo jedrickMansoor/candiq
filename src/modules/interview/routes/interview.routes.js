@@ -14,6 +14,7 @@ import {
 import {
   createInterview,
   getAllInterviews,
+  getInterviewById,
   updateInterview,
   updateInterviewStatus,
   getInterviewStartUrl,
@@ -41,6 +42,7 @@ router.get(
   allowRoles('admin', 'manager', 'hr'),
   getInterviewStartUrl
 );
+router.get('/:id', authenticate, isAdminAndHr, getInterviewById);
 router.patch(
   '/:id/status',
   authenticate,

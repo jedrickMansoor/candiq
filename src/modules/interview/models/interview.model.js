@@ -54,19 +54,19 @@ const interviewSchema = new mongoose.Schema(
         trim: true,
         default: null,
       },
-      password: {
+      joinUrl: {
         type: String,
         default: null,
-        select: false,
       },
       startUrl: {
         type: String,
         default: null,
         select: false,
       },
-      joinUrl: {
+      password: {
         type: String,
         default: null,
+        select: false,
       },
       timezone: {
         type: String,

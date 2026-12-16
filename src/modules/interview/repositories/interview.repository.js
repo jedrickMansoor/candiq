@@ -26,6 +26,14 @@ function findById(id, session) {
   return query.lean();
 }
 
+function findPopulatedById(id) {
+  return Interview.findById(id)
+    .select('-zoomMeeting.startUrl -zoomMeeting.password')
+    .populate('applicantId', 'applicantName email status')
+    .populate('jobId', 'title')
+    .lean();
+}
+
 async function createFilter({ jobId, status, search }) {
   const filter = {
     ...(jobId ? { jobId } : {}),
@@ -87,6 +95,7 @@ export {
   findJobById,
   create,
   findById,
+  findPopulatedById,
   findAll,
   countAll,
   updateById,

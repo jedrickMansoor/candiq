@@ -108,8 +108,6 @@ async function createInterview(userId, interviewData) {
     timezone,
     agenda: interviewData.interview?.notes || '',
   });
-  const zoomMeetingToSave = { ...zoomMeeting };
-  delete zoomMeetingToSave.startUrl;
 
   const interviewDataToSave = {
     applicantId,
@@ -121,7 +119,7 @@ async function createInterview(userId, interviewData) {
       location: 'Online',
       meetingLink: zoomMeeting.joinUrl,
     },
-    zoomMeeting: zoomMeetingToSave,
+    zoomMeeting,
   };
 
   let session;
@@ -167,7 +165,7 @@ async function createInterview(userId, interviewData) {
   const result = interview.toObject();
 
   if (result.zoomMeeting) {
-    delete result.zoomMeeting.startUrl;
+    result.zoomMeeting.startUrl = zoomMeeting.startUrl;
     delete result.zoomMeeting.password;
   }
 
@@ -199,6 +197,21 @@ async function getAllInterviews({ jobId, status, search, page, limit }) {
       totalPages: Math.ceil(total / limit),
     },
   };
+}
+
+async function getInterviewById(id) {
+  if (!mongoose.isValidObjectId(id)) {
+    throw invalidRequest('Invalid interview id');
+  }
+
+  const interview = await interviewRepository.findPopulatedById(id);
+  if (!interview) {
+    const error = new Error('Interview not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return interview;
 }
 
 function sameDate(currentDate, updatedDate) {
@@ -448,6 +461,7 @@ async function getInterviewStartUrl(interviewId, userId) {
 export {
   createInterview,
   getAllInterviews,
+  getInterviewById,
   updateInterview,
   updateInterviewStatus,
   getInterviewStartUrl,
