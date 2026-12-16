@@ -7,6 +7,10 @@ import {
 } from '../../zoom/services/zoom.service.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { interviewScheduledEmailTemplate } from '../../../templates/emails/index.js';
+import {
+  createDateRangeFilter,
+  getCalendarDayBounds,
+} from '../../../utils/date-range.utils.js';
 import * as interviewRepository from '../repositories/interview.repository.js';
 
 function invalidRequest(message) {
@@ -181,11 +185,27 @@ async function createInterview(userId, interviewData) {
   return result;
 }
 
-async function getAllInterviews({ jobId, status, search, page, limit }) {
+async function getAllInterviews({
+  jobId,
+  status,
+  search,
+  min_date,
+  max_date,
+  page,
+  limit,
+}) {
   const skip = (page - 1) * limit;
+  const scheduledAtRange = createDateRangeFilter({ min_date, max_date });
   const [interviews, total] = await Promise.all([
-    interviewRepository.findAll({ jobId, status, search, skip, limit }),
-    interviewRepository.countAll({ jobId, status, search }),
+    interviewRepository.findAll({
+      jobId,
+      status,
+      search,
+      scheduledAtRange,
+      skip,
+      limit,
+    }),
+    interviewRepository.countAll({ jobId, status, search, scheduledAtRange }),
   ]);
 
   return {
@@ -197,6 +217,20 @@ async function getAllInterviews({ jobId, status, search, page, limit }) {
       totalPages: Math.ceil(total / limit),
     },
   };
+}
+
+async function getInterviewScheduleCounts() {
+  const { todayStart, tomorrowStart, dayAfterTomorrowStart } =
+    getCalendarDayBounds();
+  const [today, tomorrow] = await Promise.all([
+    interviewRepository.countScheduledBetween(todayStart, tomorrowStart),
+    interviewRepository.countScheduledBetween(
+      tomorrowStart,
+      dayAfterTomorrowStart
+    ),
+  ]);
+
+  return { today, tomorrow };
 }
 
 async function getInterviewById(id) {
@@ -461,6 +495,7 @@ async function getInterviewStartUrl(interviewId, userId) {
 export {
   createInterview,
   getAllInterviews,
+  getInterviewScheduleCounts,
   getInterviewById,
   updateInterview,
   updateInterviewStatus,

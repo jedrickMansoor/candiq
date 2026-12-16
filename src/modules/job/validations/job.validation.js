@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  dateRangeQueryFields,
+  isValidDateRange,
+} from '../../../utils/date-range.utils.js';
 
 const salarySchema = z
   .object({
@@ -102,6 +106,10 @@ const updateJobSchema = z
 const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(8),
+  ...dateRangeQueryFields,
+}).refine(isValidDateRange, {
+  path: ['max_date'],
+  message: 'max_date must be the same as or later than min_date',
 });
 
 const updateJobStatusSchema = z

@@ -16,10 +16,11 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function createFilter({ jobId, status, search }) {
+function createFilter({ jobId, status, search, createdAtRange }) {
   return {
     ...(jobId ? { job: jobId } : {}),
     ...(status ? { status } : {}),
+    ...(createdAtRange ? { createdAt: createdAtRange } : {}),
     ...(search
       ? {
           $or: [
@@ -31,8 +32,8 @@ function createFilter({ jobId, status, search }) {
   };
 }
 
-function findAll({ jobId, status, search, sort, skip, limit }) {
-  const filter = createFilter({ jobId, status, search });
+function findAll({ jobId, status, search, createdAtRange, sort, skip, limit }) {
+  const filter = createFilter({ jobId, status, search, createdAtRange });
   const sortOrder =
     sort === 'score'
       ? { 'matching.score': -1, createdAt: -1 }
@@ -47,8 +48,10 @@ function findAll({ jobId, status, search, sort, skip, limit }) {
     .lean();
 }
 
-function countAll({ jobId, status, search }) {
-  return Applicant.countDocuments(createFilter({ jobId, status, search }));
+function countAll({ jobId, status, search, createdAtRange }) {
+  return Applicant.countDocuments(
+    createFilter({ jobId, status, search, createdAtRange })
+  );
 }
 
 function findById(id) {

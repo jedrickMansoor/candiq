@@ -24,16 +24,20 @@ function updateById(id, changes) {
   );
 }
 
-function findAll({ skip, limit }) {
-  return Job.find()
+function findAll({ skip, limit, createdAtRange }) {
+  const filter = createdAtRange ? { createdAt: createdAtRange } : {};
+
+  return Job.find(filter)
     .sort({ createdAt: -1 })
     .skip(skip)
     .limit(limit)
     .lean();
 }
 
-function countAll() {
-  return Job.countDocuments();
+function countAll(createdAtRange) {
+  return Job.countDocuments(
+    createdAtRange ? { createdAt: createdAtRange } : {}
+  );
 }
 
 function countByStatus(status) {

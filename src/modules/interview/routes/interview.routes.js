@@ -14,6 +14,7 @@ import {
 import {
   createInterview,
   getAllInterviews,
+  getInterviewScheduleCounts,
   getInterviewById,
   updateInterview,
   updateInterviewStatus,
@@ -29,6 +30,7 @@ router.get(
   validate(getInterviewsQuerySchema, 'query'),
   getAllInterviews
 );
+router.get('/counts', authenticate, isAdminAndHr, getInterviewScheduleCounts);
 router.post(
   '/',
   authenticate,

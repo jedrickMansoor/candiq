@@ -5,6 +5,7 @@ import * as profileRepository from '../../users/repositories/profile.repository.
 import { analyzeApplicantCV } from './ai.service.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { shortlistedEmailTemplate } from '../../../templates/emails/index.js';
+import { createDateRangeFilter } from '../../../utils/date-range.utils.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -102,11 +103,34 @@ async function createApplicant(applicantData, userId) {
   return applicant.save();
 }
 
-async function getAllApplicants({ jobId, status, search, sort, page, limit }) {
+async function getAllApplicants({
+  jobId,
+  status,
+  search,
+  sort,
+  min_date,
+  max_date,
+  page,
+  limit,
+}) {
   const skip = (page - 1) * limit;
+  const createdAtRange = createDateRangeFilter({ min_date, max_date });
   const [applicants, total] = await Promise.all([
-    applicantRepository.findAll({ jobId, status, search, sort, skip, limit }),
-    applicantRepository.countAll({ jobId, status, search }),
+    applicantRepository.findAll({
+      jobId,
+      status,
+      search,
+      createdAtRange,
+      sort,
+      skip,
+      limit,
+    }),
+    applicantRepository.countAll({
+      jobId,
+      status,
+      search,
+      createdAtRange,
+    }),
   ]);
 
   return {

@@ -1,4 +1,8 @@
 import { z } from 'zod';
+import {
+  dateRangeQueryFields,
+  isValidDateRange,
+} from '../../../utils/date-range.utils.js';
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, 'Invalid ID');
 
@@ -36,10 +40,15 @@ const getInterviewsQuerySchema = z
     jobId: objectIdSchema.optional(),
     status: interviewStatusSchema.optional(),
     search: z.string().trim().min(1).optional(),
+    ...dateRangeQueryFields,
     page: z.coerce.number().int().min(1).default(1),
     limit: z.coerce.number().int().min(1).max(100).default(8),
   })
-  .strict();
+  .strict()
+  .refine(isValidDateRange, {
+    path: ['max_date'],
+    message: 'max_date must be the same as or later than min_date',
+  });
 
 const updateInterviewSchema = z
   .object({

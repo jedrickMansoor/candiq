@@ -3,6 +3,7 @@ import * as jobRepository from '../repositories/job.repository.js';
 import * as jobQuestionRepository from '../repositories/job-question.repository.js';
 import * as applicantRepository from '../../applicant/repositories/applicant.repository.js';
 import { generateJobSummary } from './ai.service.js';
+import { createDateRangeFilter } from '../../../utils/date-range.utils.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -73,11 +74,12 @@ async function updateJobStatus(id, status) {
   return job;
 }
 
-async function getAllJobs(page, limit) {
+async function getAllJobs({ page, limit, min_date, max_date }) {
   const skip = (page - 1) * limit;
+  const createdAtRange = createDateRangeFilter({ min_date, max_date });
   const [jobs, total] = await Promise.all([
-    jobRepository.findAll({ skip, limit }),
-    jobRepository.countAll(),
+    jobRepository.findAll({ skip, limit, createdAtRange }),
+    jobRepository.countAll(createdAtRange),
   ]);
   const questions = jobs.length
     ? await jobQuestionRepository.findByJobIds(jobs.map((job) => job._id))

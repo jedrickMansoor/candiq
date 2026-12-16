@@ -34,10 +34,13 @@ function findPopulatedById(id) {
     .lean();
 }
 
-async function createFilter({ jobId, status, search }) {
+async function createFilter({ jobId, status, search, scheduledAtRange }) {
   const filter = {
     ...(jobId ? { jobId } : {}),
     ...(status ? { status } : {}),
+    ...(scheduledAtRange
+      ? { 'interview.scheduledAt': scheduledAtRange }
+      : {}),
   };
 
   if (search) {
@@ -56,8 +59,20 @@ async function createFilter({ jobId, status, search }) {
   return filter;
 }
 
-async function findAll({ jobId, status, search, skip, limit }) {
-  const filter = await createFilter({ jobId, status, search });
+async function findAll({
+  jobId,
+  status,
+  search,
+  scheduledAtRange,
+  skip,
+  limit,
+}) {
+  const filter = await createFilter({
+    jobId,
+    status,
+    search,
+    scheduledAtRange,
+  });
 
   return Interview.find(filter)
     .select('-zoomMeeting.startUrl -zoomMeeting.password')
@@ -69,9 +84,24 @@ async function findAll({ jobId, status, search, skip, limit }) {
     .lean();
 }
 
-async function countAll({ jobId, status, search }) {
-  const filter = await createFilter({ jobId, status, search });
+async function countAll({ jobId, status, search, scheduledAtRange }) {
+  const filter = await createFilter({
+    jobId,
+    status,
+    search,
+    scheduledAtRange,
+  });
   return Interview.countDocuments(filter);
+}
+
+function countScheduledBetween(startDate, endDate) {
+  return Interview.countDocuments({
+    status: 'scheduled',
+    'interview.scheduledAt': {
+      $gte: startDate,
+      $lt: endDate,
+    },
+  });
 }
 
 function updateById(id, changes, session) {
@@ -98,6 +128,7 @@ export {
   findPopulatedById,
   findAll,
   countAll,
+  countScheduledBetween,
   updateById,
   updateApplicantStatus,
 };
