@@ -25,6 +25,9 @@ const getUsersQuerySchema = z
     limit: z.coerce.number().int().min(1).max(100).default(8),
     search: z.string().trim().min(1).optional(),
     role: z.enum(['admin', 'manager', 'hr', 'user']).optional(),
+    employmentType: z
+      .enum(['full-time', 'part-time', 'contract', 'internship', 'remote'])
+      .optional(),
   })
   .strict();
 

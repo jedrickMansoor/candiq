@@ -32,7 +32,7 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function findAll({ page, limit, search, role }) {
+function findAll({ page, limit, search, role, employmentType }) {
   const skip = (page - 1) * limit;
   const pipeline = [];
 
@@ -80,6 +80,10 @@ function findAll({ page, limit, search, role }) {
         },
       },
     });
+  }
+
+  if (employmentType) {
+    pipeline.push({ $match: { 'employment.employmentType': employmentType } });
   }
 
   pipeline.push(
