@@ -22,7 +22,7 @@ async function saveZoomAccount(userId, data) {
     { userId },
     { $set: data },
     {
-      new: true,
+      returnDocument: 'after',
       upsert: true,
       runValidators: true,
       setDefaultsOnInsert: true,
@@ -35,7 +35,7 @@ async function updateZoomTokens(userId, tokenData) {
     { userId },
     { $set: tokenData },
     {
-      new: true,
+      returnDocument: 'after',
       runValidators: true,
     }
   );
