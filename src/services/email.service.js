@@ -3,8 +3,8 @@ const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
 export const sendEmail = async ({ to, subject, html }) => {
   try {
     const apiKey = process.env.BREVO_API_KEY?.trim();
-    const senderName = process.env.BREVO_SENDER_NAME?.trim();
-    const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
+    const senderName = process.env.MAIL_FROM_NAME?.trim();
+    const senderEmail = process.env.MAIL_FROM_EMAIL?.trim();
 
     if (!apiKey) {
       throw new Error("BREVO_API_KEY is missing");
@@ -59,4 +59,3 @@ export const sendEmail = async ({ to, subject, html }) => {
     throw error;
   }
 };
-  
