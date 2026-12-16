@@ -42,7 +42,7 @@ const previousQueryField = z.preprocess(
     if (value === 'false') return false;
     return value;
   },
-  z.boolean().default(false)
+  z.boolean().default(true)
 );
 
 function isValidDateRange({ min_date, max_date }) {
