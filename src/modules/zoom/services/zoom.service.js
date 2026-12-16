@@ -241,6 +241,14 @@ async function updateZoomMeeting(userId, meetingId, meetingData) {
     throw createError('Duration must be between 1 and 1440 minutes', 400);
   }
 
+  const payload = {
+    topic,
+    start_time: startDate.toISOString(),
+    duration,
+    timezone,
+    agenda,
+  };
+
   const response = await fetch(
     `${config.apiUrl}/meetings/${encodeURIComponent(meetingId)}`,
     {
@@ -249,17 +257,26 @@ async function updateZoomMeeting(userId, meetingId, meetingData) {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({
-        topic,
-        start_time: startDate.toISOString(),
-        duration,
-        timezone,
-        agenda,
-      }),
+      body: JSON.stringify(payload),
     }
   );
 
+  const responseText = await response.text();
+  let responseData;
+
+  try {
+    responseData = responseText ? JSON.parse(responseText) : null;
+  } catch {
+    responseData = responseText;
+  }
+
   if (!response.ok) {
+    console.error('Zoom Update Meeting Error:', {
+      status: response.status,
+      response: responseData,
+      meetingId,
+    });
+
     throw createError(
       'Unable to update Zoom meeting',
       response.status >= 500 ? 502 : 400
