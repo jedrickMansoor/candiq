@@ -34,14 +34,14 @@ async function zoomCallback(req, res) {
 
     if (error) {
       return res.redirect(
-        `${process.env.ZOOM_FRONTEND_URL}/settings/integrations?zoom=failed`
+        `${process.env.ZOOM_FRONTEND_URL}/settings?zoom=failed`
       );
     }
 
     await zoomService.connectZoomAccount(code, state);
 
     return res.redirect(
-      `${process.env.ZOOM_FRONTEND_URL}/settings/integrations?zoom=connected`
+      `${process.env.ZOOM_FRONTEND_URL}/settings?zoom=connected`
     );
   } catch (error) {
     console.error('Zoom callback error:', error.message);
