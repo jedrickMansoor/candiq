@@ -74,6 +74,8 @@ async function requestZoomToken(params) {
 }
 
 async function refreshZoomAccessToken(account) {
+  console.log('Refreshing Zoom access token...');
+
   const currentRefreshToken = decrypt(account.refreshToken);
 
   if (!currentRefreshToken) {
@@ -96,6 +98,8 @@ async function refreshZoomAccessToken(account) {
     isConnected: true,
   });
 
+  console.log('Zoom token refreshed and saved successfully.');
+
   return tokens.access_token;
 }
 
@@ -106,7 +110,7 @@ async function getValidZoomAccessToken(userId) {
     throw createError('Please connect your Zoom account first', 404);
   }
 
-  const refreshThreshold = Date.now() + 5 * 60 * 1000;
+  const refreshThreshold = Date.now() + 2 * 60 * 60 * 1000;
 
   if (account.expiresAt.getTime() > refreshThreshold) {
     return decrypt(account.accessToken);
