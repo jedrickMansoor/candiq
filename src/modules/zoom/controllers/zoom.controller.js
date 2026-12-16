@@ -47,7 +47,7 @@ async function zoomCallback(req, res) {
     console.error('Zoom callback error:', error.message);
 
     return res.redirect(
-      `${process.env.ZOOM_FRONTEND_URL}/settings/integrations?zoom=failed`
+      `${process.env.ZOOM_FRONTEND_URL}/settings?zoom=failed`
     );
   }
 }
