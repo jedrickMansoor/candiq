@@ -122,10 +122,14 @@ async function getJobGoogleFormResponses(jobId, userId) {
     throw error;
   }
 
-  return getGoogleFormResponses({
+  const responses = await getGoogleFormResponses({
     userId,
     formId: job.googleForm.formId,
   });
+
+  console.dir(responses, { depth: null });
+
+  return responses;
 }
 
 async function testGoogleFormCVUpload({
