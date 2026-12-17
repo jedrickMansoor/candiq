@@ -8,6 +8,8 @@ import {
   setTokenCookies,
 } from '../../../utils/auth-cookie.utils.js';
 
+
+// GOOGLE CONTROLLERS FUNCS
 function statesMatch(queryState, cookieState) {
   if (typeof queryState !== 'string' || typeof cookieState !== 'string') {
     return false;
@@ -21,6 +23,7 @@ function statesMatch(queryState, cookieState) {
   );
 }
 
+// Generating URL for frontend to choose account
 function googleLogin(req, res, next) {
   try {
     const state = randomBytes(32).toString('hex');
@@ -32,6 +35,7 @@ function googleLogin(req, res, next) {
   }
 }
 
+// After selecting account
 async function googleCallback(req, res, next) {
   const state = req.query.state;
   const cookieState = req.cookies.googleOAuthState;
@@ -64,6 +68,8 @@ async function googleCallback(req, res, next) {
   }
 }
 
+
+// PLATFORM CONTROLLERS FUNCS
 async function register(req, res, next) {
   try {
     const result = await authService.register(req.body);

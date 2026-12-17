@@ -6,35 +6,8 @@ import {
 } from '../repositories/auth.repository.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { welcomeEmailTemplate } from '../../../templates/emails/index.js';
+import { getGoogleOAuthConfig } from '../../../config/google.js';
 
-function getGoogleOAuthConfig() {
-  const clientId = process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = process.env.GOOGLE_REDIRECT_URI;
-
-  if (!clientId || !clientSecret || !redirectUri) {
-    const error = new Error('Google OAuth is not configured');
-    error.statusCode = 500;
-    throw error;
-  }
-
-  return {
-    clientId,
-    clientSecret,
-    redirectUri,
-    authorizationUrl:
-      process.env.GOOGLE_AUTHORIZATION_URL ||
-      'https://accounts.google.com/o/oauth2/v2/auth',
-    tokenUrl:
-      process.env.GOOGLE_TOKEN_URL || 'https://oauth2.googleapis.com/token',
-    tokenInfoUrl:
-      process.env.GOOGLE_TOKEN_INFO_URL ||
-      'https://oauth2.googleapis.com/tokeninfo',
-    userInfoUrl:
-      process.env.GOOGLE_USER_INFO_URL ||
-      'https://openidconnect.googleapis.com/v1/userinfo',
-  };
-}
 
 function getGoogleAuthorizationUrl(state) {
   const { authorizationUrl, clientId, redirectUri } = getGoogleOAuthConfig();
@@ -140,6 +113,7 @@ async function getVerifiedGoogleProfile(code, config) {
   };
 }
 
+// Platform func
 async function findOrCreateGoogleUser(googleProfile) {
   let user = await findUserByEmail(googleProfile.email);
   if (user) {
@@ -170,6 +144,7 @@ async function findOrCreateGoogleUser(googleProfile) {
   }
 }
 
+// login with google
 async function loginWithGoogle(code) {
   if (typeof code !== 'string' || !code) {
     const error = new Error('Google authorization code is required');

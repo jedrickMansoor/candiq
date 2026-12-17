@@ -26,6 +26,7 @@ function getAuthDocumentData(document) {
   return document?.toObject?.() ?? (document || {});
 }
 
+
 async function createAuthenticatedResult(user) {
   const [profile, employment] = await Promise.all([
     findProfileByUserId(user._id),
