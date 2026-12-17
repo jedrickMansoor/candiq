@@ -55,7 +55,7 @@ export async function googleIntegrationCallback(req, res, next) {
     }
 
     return res.redirect(
-      `${clientUrl}/settings/integrations?google=connected`
+      `${clientUrl}/settings?google=connected`
     );
   } catch (error) {
     next(error);
