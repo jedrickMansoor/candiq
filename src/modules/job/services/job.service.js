@@ -4,7 +4,10 @@ import * as jobQuestionRepository from '../repositories/job-question.repository.
 import * as applicantRepository from '../../applicant/repositories/applicant.repository.js';
 import { generateJobSummary } from './ai.service.js';
 import { createDateRangeFilter } from '../../../utils/date-range.utils.js';
-import { createGoogleFormForJob } from '../../google/services/googleForms.service.js';
+import {
+  createGoogleFormForJob,
+  getGoogleFormResponses,
+} from '../../google/services/googleForms.service.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -84,6 +87,35 @@ async function createJobGoogleForm(jobId, userId) {
   });
 
   return updatedJob;
+}
+
+async function getJobGoogleFormResponses(jobId, userId) {
+  validateJobId(jobId);
+
+  const job = await jobRepository.findById(jobId);
+
+  if (!job) {
+    const error = new Error("Job not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (job.createdBy.toString() !== userId.toString()) {
+    const error = new Error("You are not allowed to access these responses");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (!job.googleForm?.isCreated || !job.googleForm?.formId) {
+    const error = new Error("Google Form has not been created for this job");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  return getGoogleFormResponses({
+    userId,
+    formId: job.googleForm.formId,
+  });
 }
 
 async function validateStatusTransition(id, nextStatus) {
@@ -227,6 +259,7 @@ async function deleteJob(id) {
 export {
   createJob,
   createJobGoogleForm,
+  getJobGoogleFormResponses,
   updateJob,
   updateJobStatus,
   getAllJobs,

@@ -11,6 +11,7 @@ import {
 import {
   createJob,
   createJobGoogleForm,
+  getJobGoogleFormResponses,
   updateJob,
   updateJobStatus,
   getAllJobs,
@@ -51,6 +52,12 @@ router.post(
   authenticate,
   isAdminAndHr,
   createJobGoogleForm,
+);
+router.get(
+  "/:id/google-form/responses",
+  authenticate,
+  isAdminAndHr,
+  getJobGoogleFormResponses,
 );
 router.patch(
   "/:id/status",

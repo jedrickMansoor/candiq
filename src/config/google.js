@@ -12,6 +12,7 @@ export const GOOGLE_INTEGRATION_SCOPES = [
   "profile",
   "https://www.googleapis.com/auth/forms.body",
   "https://www.googleapis.com/auth/forms.responses.readonly",
+  "https://www.googleapis.com/auth/drive.readonly",
 ];
 
 export function getGoogleOAuthConfig() {

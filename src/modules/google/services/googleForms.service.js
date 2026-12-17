@@ -211,3 +211,19 @@ export async function createGoogleFormForJob({
     formUrl: createdForm.responderUri,
   };
 }
+
+export async function getGoogleFormResponses({ userId, formId }) {
+  if (!userId || !formId) {
+    throw createError("Valid user and form information are required");
+  }
+
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const data = await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${formId}/responses`,
+    accessToken,
+    { method: "GET" }
+  );
+
+  return data.responses || [];
+}
