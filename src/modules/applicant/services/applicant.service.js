@@ -11,6 +11,7 @@ import {
   getGoogleFormResponses,
   downloadGoogleDriveFile,
 } from '../../google/services/googleForms.service.js';
+import cloudinary from '../../../config/cloudinary.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -194,6 +195,8 @@ async function syncGoogleFormApplicants({ job, userId }) {
   };
 
   for (const response of responses) {
+    let uploadedCv = null;
+
     try {
       // 1. Prevent duplicate imports.
       const existing =
@@ -298,7 +301,7 @@ async function syncGoogleFormApplicants({ job, userId }) {
       }
 
       // 6. Upload CV to Cloudinary.
-      const cv = await uploadPdfToCloudinary({
+      uploadedCv = await uploadPdfToCloudinary({
         buffer: downloadedFile.buffer,
         originalName: uploadedFile.fileName || 'applicant-cv.pdf',
       });
@@ -314,7 +317,7 @@ async function syncGoogleFormApplicants({ job, userId }) {
         email,
         phone,
 
-        cv,
+        cv: uploadedCv,
         answers,
 
         processingStatus: 'processing',
@@ -356,6 +359,37 @@ async function syncGoogleFormApplicants({ job, userId }) {
         processingStatus: applicant.processingStatus,
       });
     } catch (error) {
+      // MongoDB duplicate key error.
+      const isDuplicateGoogleResponse =
+        error.code === 11000 &&
+        error.keyPattern?.googleResponseId;
+
+      if (isDuplicateGoogleResponse) {
+        // Remove the unnecessary Cloudinary upload.
+        if (uploadedCv?.publicId) {
+          try {
+            await cloudinary.uploader.destroy(uploadedCv.publicId, {
+              resource_type: 'image',
+            });
+          } catch (cleanupError) {
+            console.error(
+              'Duplicate CV cleanup failed:',
+              cleanupError.message
+            );
+          }
+        }
+
+        results.skipped++;
+
+        results.details.push({
+          responseId: response.responseId,
+          status: 'skipped',
+          reason: 'Already imported (duplicate request)',
+        });
+
+        continue;
+      }
+
       results.failed++;
 
       console.error(
