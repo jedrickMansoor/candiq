@@ -38,5 +38,8 @@ export const oauth2Client = new google.auth.OAuth2(
 );
 
 export const GOOGLE_SCOPES = [
+  "openid",
+  "email",
+  "profile",
   "https://www.googleapis.com/auth/calendar.events",
 ];
