@@ -18,7 +18,7 @@ const applicantSchema = new mongoose.Schema(
   {
     type: {
       type: String,
-      enum: ["platform", "google_form"],
+      enum: ["platform", "google_form", "hr_imported"],
       required: true,
     },
     job: {

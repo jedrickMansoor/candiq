@@ -87,6 +87,13 @@ const createApplicantSchema = z.discriminatedUnion('type', [
   googleFormApplicantSchema,
 ]);
 
+const importApplicantSchema = z
+  .object({
+    type: z.literal('hr_imported'),
+    job: objectIdSchema,
+  })
+  .strict();
+
 const updateApplicantStatusSchema = z
   .object({
     status: applicantStatusSchema,
@@ -136,6 +143,7 @@ const getApplicantsQuerySchema = z
 
 export {
   createApplicantSchema,
+  importApplicantSchema,
   updateApplicantStatusSchema,
   analysisResultSchema,
   getApplicantsQuerySchema,

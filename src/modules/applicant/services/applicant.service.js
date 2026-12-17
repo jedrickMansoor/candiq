@@ -3,6 +3,7 @@ import * as applicantRepository from '../repositories/applicant.repository.js';
 import * as jobRepository from '../../job/repositories/job.repository.js';
 import * as profileRepository from '../../users/repositories/profile.repository.js';
 import { analyzeApplicantCV } from './ai.service.js';
+import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/uploadPdf.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { shortlistedEmailTemplate } from '../../../templates/emails/index.js';
 import { createDateRangeFilterWithPrevious } from '../../../utils/date-range.utils.js';
@@ -101,6 +102,55 @@ async function createApplicant(applicantData, userId) {
   }
 
   return applicant.save();
+}
+
+async function importApplicant(applicantData, file) {
+  const { job: jobId, type } = applicantData;
+
+  if (type !== 'hr_imported') {
+    throw invalidRequest('Applicant type must be hr_imported');
+  }
+  if (!mongoose.isValidObjectId(jobId)) {
+    throw invalidRequest('Invalid job id');
+  }
+  if (!file) {
+    throw invalidRequest('A PDF file must be provided in the cv field');
+  }
+
+  const job = await jobRepository.findById(jobId);
+  if (!job) {
+    const error = new Error('Job not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const cv = await uploadPdfToCloudinary(file);
+  let analysis = null;
+  let processingStatus = 'completed';
+  try {
+    analysis = await analyzeApplicantCV({ cvUrl: cv.url, job });
+  } catch (error) {
+    processingStatus = 'failed';
+    console.error('Imported applicant analysis failed:', error.message);
+  }
+
+  return applicantRepository.create({
+    type,
+    job: jobId,
+    applicant: null,
+    cv,
+    applicantName: analysis?.applicantName ?? null,
+    email: analysis?.email ?? null,
+    phone: analysis?.phone ?? null,
+    experience: analysis?.experience ?? null,
+    aiAnalysis: analysis?.aiAnalysis,
+    matching: analysis?.matching,
+    answers: [],
+    processingStatus,
+    status: 'pending',
+    reviewedBy: null,
+    reviewedAt: null,
+  });
 }
 
 async function getAllApplicants({
@@ -245,6 +295,7 @@ async function updateApplicantStatus(id, status, reviewerId) {
 
 export {
   createApplicant,
+  importApplicant,
   getAllApplicants,
   getApplicantById,
   updateApplicantStatus,

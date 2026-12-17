@@ -17,6 +17,26 @@ async function createApplicant(req, res, next) {
   }
 }
 
+async function importApplicant(req, res, next) {
+  try {
+    if (!req.file) {
+      const error = new Error('A PDF file must be provided in the cv field');
+      error.statusCode = 400;
+      throw error;
+    }
+    const applicant = await applicantService.importApplicant(
+      req.body,
+      req.file
+    );
+    res.status(201).json({
+      message: 'Applicant imported successfully',
+      applicant,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function getAllApplicants(req, res, next) {
   try {
     const applicants = await applicantService.getAllApplicants(
@@ -72,6 +92,7 @@ async function updateApplicantStatus(req, res, next) {
 
 export {
   createApplicant,
+  importApplicant,
   getAllApplicants,
   getApplicantById,
   updateApplicantStatus,
