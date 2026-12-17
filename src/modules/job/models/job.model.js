@@ -89,6 +89,28 @@ const jobSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    googleForm: {
+      formId: {
+        type: String,
+        default: null,
+      },
+      formUrl: {
+        type: String,
+        default: null,
+      },
+      isCreated: {
+        type: Boolean,
+        default: false,
+      },
+      isPublished: {
+        type: Boolean,
+        default: false,
+      },
+      createdAt: {
+        type: Date,
+        default: null,
+      },
+    },
   },
   {
     timestamps: true,

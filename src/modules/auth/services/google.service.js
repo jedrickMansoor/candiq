@@ -6,7 +6,10 @@ import {
 } from '../repositories/auth.repository.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { welcomeEmailTemplate } from '../../../templates/emails/index.js';
-import { getGoogleOAuthConfig } from '../../../config/google.js';
+import {
+  getGoogleOAuthConfig,
+  GOOGLE_LOGIN_SCOPES,
+} from '../../../config/google.js';
 
 
 function getGoogleAuthorizationUrl(state) {
@@ -16,7 +19,7 @@ function getGoogleAuthorizationUrl(state) {
     client_id: clientId,
     redirect_uri: redirectUri,
     response_type: 'code',
-    scope: 'openid email profile',
+    scope: GOOGLE_LOGIN_SCOPES.join(' '),
     state,
   }).toString();
 
