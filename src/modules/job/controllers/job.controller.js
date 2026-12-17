@@ -63,8 +63,9 @@ async function testGoogleDriveDownload(req, res, next) {
     );
 
     res.status(200).json({
-      message: 'Google Drive file downloaded and uploaded to Cloudinary successfully',
-      file: result,
+      message: 'Google Drive CV uploaded to Cloudinary successfully',
+      cv: result.cv,
+      size: result.size,
     });
   } catch (error) {
     next(error);
