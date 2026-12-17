@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomInt } from 'node:crypto';
 import {
   verifyRefreshToken,
 } from '../../../utils/jwt/jwt.utils.js';
@@ -10,15 +10,23 @@ import {
 } from '../../../utils/auth.utils.js';
 import {
   createUserWithProfile,
+  findUserByEmail,
+  findUserByEmailForPasswordReset,
   findUserByEmailWithPassword,
   findUserById,
   findUserByIdWithPassword,
   findProfileByUserId,
   findEmploymentByUserId,
+  findLatestOtpByEmail,
+  createOtp,
+  markOtpUsed,
+  setUserCanChangePasswordByEmail,
 } from '../repositories/auth.repository.js';
 import { sendEmail } from '../../../services/email.service.js';
 import {
   hrAccountCreatedEmailTemplate,
+  otpEmailTemplate,
+  passwordResetEmailTemplate,
   welcomeEmailTemplate,
 } from '../../../templates/emails/index.js';
 
@@ -251,6 +259,119 @@ async function changePassword(userId, oldPassword, newPassword) {
   return generateTokenPair(user);
 }
 
+async function forgotPassword({ email, authenticatedAndForgot }) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const user = await findUserByEmail(normalizedEmail);
+
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (authenticatedAndForgot) {
+    const temporaryPassword = randomBytes(3).toString('hex'); // 6 chars
+
+    user.password = temporaryPassword;
+    user.canChangePassword = false;
+    await user.save();
+
+    await sendEmail({
+      to: user.email,
+      subject: 'Your New Password',
+      html: passwordResetEmailTemplate({ password: temporaryPassword }),
+    });
+
+    return {
+      message: 'A new password has been sent to your email',
+    };
+  }
+
+  const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  const durationMinutes = 10;
+  const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
+
+  await createOtp({
+    email: normalizedEmail,
+    code,
+    duration: durationMinutes,
+    expiresAt,
+  });
+
+  await sendEmail({
+    to: normalizedEmail,
+    subject: 'Your OTP Code',
+    html: otpEmailTemplate({ otp: code }),
+  });
+
+  return {
+    message: 'OTP sent to your email',
+  };
+}
+
+async function verifyForgotPasswordOtp({ email, code }) {
+  const normalizedEmail = email.trim().toLowerCase();
+  const otp = await findLatestOtpByEmail(normalizedEmail);
+
+  if (!otp || otp.usedAt) {
+    const error = new Error('OTP is invalid or not found');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (otp.expiresAt.getTime() < Date.now()) {
+    const error = new Error('OTP has expired');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (otp.code !== code.trim()) {
+    const error = new Error('OTP code is incorrect');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const user = await setUserCanChangePasswordByEmail(normalizedEmail, true);
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  await markOtpUsed(otp._id);
+
+  return { verified: true };
+}
+
+async function changePasswordWithOtp({ email, newPassword }) {
+  const normalizedEmail = email.trim().toLowerCase();
+
+  if (newPassword.length < 8) {
+    const error = new Error('New password must be at least 8 characters');
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const user = await findUserByEmailForPasswordReset(normalizedEmail);
+  if (!user) {
+    const error = new Error('User not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (!user.canChangePassword) {
+    const error = new Error('OTP verification is required before changing password');
+    error.statusCode = 403;
+    throw error;
+  }
+
+  user.password = newPassword;
+  user.canChangePassword = false;
+  await user.save();
+
+  return { message: 'Password updated successfully' };
+}
+
 export {
   register,
   createHrUser,
@@ -259,4 +380,7 @@ export {
   getMe,
   refresh,
   changePassword,
+  forgotPassword,
+  verifyForgotPasswordOtp,
+  changePasswordWithOtp,
 };

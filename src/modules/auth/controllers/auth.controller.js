@@ -169,6 +169,33 @@ async function changePassword(req, res, next) {
   }
 }
 
+async function forgotPassword(req, res, next) {
+  try {
+    const result = await authService.forgotPassword(req.body);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function verifyForgotPasswordOtp(req, res, next) {
+  try {
+    const result = await authService.verifyForgotPasswordOtp(req.body);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+async function otpPasswordChange(req, res, next) {
+  try {
+    const result = await authService.changePasswordWithOtp(req.body);
+    res.json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
 export {
   googleLogin,
   googleCallback,
@@ -179,4 +206,7 @@ export {
   logout,
   refresh,
   changePassword,
+  forgotPassword,
+  verifyForgotPasswordOtp,
+  otpPasswordChange,
 };

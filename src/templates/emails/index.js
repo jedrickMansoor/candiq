@@ -1,4 +1,5 @@
 export { otpEmailTemplate } from './otp.template.js';
+export { passwordResetEmailTemplate } from './password-reset.template.js';
 export { shortlistedEmailTemplate } from './shortlisted.template.js';
 export { interviewScheduledEmailTemplate } from './interview-scheduled.template.js';
 export { hiredEmailTemplate } from './hired.template.js';

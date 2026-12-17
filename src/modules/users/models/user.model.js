@@ -27,6 +27,10 @@ const userSchema = new mongoose.Schema(
       enum: ['google', 'platform'],
       default: 'platform',
     },
+    canChangePassword: {
+      type: Boolean,
+      default: false,
+    },
   },
   { timestamps: true }
 );

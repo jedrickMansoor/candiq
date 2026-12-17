@@ -41,10 +41,34 @@ const createHrUserSchema = z
   })
   .strict();
 
+const forgotPasswordSchema = z
+  .object({
+    email: z.string().trim().email(),
+    authenticatedAndForgot: z.boolean(),
+  })
+  .strict();
+
+const verifyOtpSchema = z
+  .object({
+    email: z.string().trim().email(),
+    code: z.string().trim().length(6),
+  })
+  .strict();
+
+const otpPasswordChangeSchema = z
+  .object({
+    email: z.string().trim().email(),
+    newPassword: z.string().min(8),
+  })
+  .strict();
+
 export {
   registerSchema,
   loginSchema,
   refreshSchema,
   changePasswordSchema,
   createHrUserSchema,
+  forgotPasswordSchema,
+  verifyOtpSchema,
+  otpPasswordChangeSchema,
 };

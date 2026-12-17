@@ -9,6 +9,9 @@ import {
   logout,
   refresh,
   changePassword,
+  forgotPassword,
+  verifyForgotPasswordOtp,
+  otpPasswordChange,
 } from "../controllers/auth.controller.js";
 import authenticate from "../../../middlewares/auth.middleware.js";
 import { isAdmin, isManager } from "../../../middlewares/role.middleware.js";
@@ -19,6 +22,9 @@ import {
   refreshSchema,
   changePasswordSchema,
   createHrUserSchema,
+  forgotPasswordSchema,
+  verifyOtpSchema,
+  otpPasswordChangeSchema,
 } from "../validations/auth.validation.js";
 
 const router = express.Router();
@@ -45,6 +51,13 @@ router.post(
   authenticate,
   validate(changePasswordSchema),
   changePassword,
+);
+router.post("/forgot-password", validate(forgotPasswordSchema), forgotPassword);
+router.post("/verify-otp", validate(verifyOtpSchema), verifyForgotPasswordOtp);
+router.post(
+  "/otp-password-change",
+  validate(otpPasswordChangeSchema),
+  otpPasswordChange,
 );
 
 export default router;

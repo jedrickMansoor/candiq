@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import User from '../../users/models/user.model.js';
 import Profile from '../../users/models/profile.model.js';
 import Employment from '../../employement/models/employment.model.js';
+import Otp from '../models/otp.model.js';
 
 async function findUserByEmail(email, session) {
   const query = User.findOne({ email });
@@ -29,6 +30,34 @@ async function findProfileByUserId(userId) {
 
 async function findEmploymentByUserId(userId) {
   return Employment.findOne({ user: userId });
+}
+
+async function findLatestOtpByEmail(email) {
+  return Otp.findOne({ email, usedAt: null }).sort({ createdAt: -1 });
+}
+
+async function createOtp({ email, code, duration, expiresAt }) {
+  return Otp.create({ email, code, duration, expiresAt });
+}
+
+async function markOtpUsed(otpId) {
+  return Otp.findByIdAndUpdate(
+    otpId,
+    { $set: { usedAt: new Date() } },
+    { returnDocument: 'after' }
+  );
+}
+
+async function setUserCanChangePasswordByEmail(email, canChangePassword) {
+  return User.findOneAndUpdate(
+    { email },
+    { $set: { canChangePassword } },
+    { returnDocument: 'after' }
+  );
+}
+
+async function findUserByEmailForPasswordReset(email) {
+  return User.findOne({ email });
 }
 
 async function createUserWithProfile(
@@ -82,4 +111,9 @@ export {
   findUserByIdWithPassword,
   findProfileByUserId,
   findEmploymentByUserId,
+  findLatestOtpByEmail,
+  createOtp,
+  markOtpUsed,
+  setUserCanChangePasswordByEmail,
+  findUserByEmailForPasswordReset,
 };
