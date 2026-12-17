@@ -24,8 +24,11 @@ function updateById(id, changes) {
   );
 }
 
-function findAll({ skip, limit, createdAtRange }) {
-  const filter = createdAtRange ? { createdAt: createdAtRange } : {};
+function findAll({ skip, limit, createdAtRange, createdBy }) {
+  const filter = {
+    ...(createdAtRange ? { createdAt: createdAtRange } : {}),
+    ...(createdBy ? { createdBy } : {}),
+  };
 
   return Job.find(filter)
     .sort({ createdAt: -1 })
@@ -34,10 +37,16 @@ function findAll({ skip, limit, createdAtRange }) {
     .lean();
 }
 
-function countAll(createdAtRange) {
-  return Job.countDocuments(
-    createdAtRange ? { createdAt: createdAtRange } : {}
-  );
+function countAll(createdAtRange, createdBy) {
+  return Job.countDocuments({
+    ...(createdAtRange ? { createdAt: createdAtRange } : {}),
+    ...(createdBy ? { createdBy } : {}),
+  });
+}
+
+function findIdsByCreator(createdBy) {
+  return Job.find({ createdBy }).select('_id').lean()
+    .then((jobs) => jobs.map(({ _id }) => _id));
 }
 
 function countByStatus(status) {
@@ -57,6 +66,7 @@ export {
   updateById,
   findAll,
   countAll,
+  findIdsByCreator,
   countByStatus,
   findById,
   deleteById,

@@ -105,11 +105,7 @@ async function createApplicant(applicantData, userId) {
 }
 
 async function importApplicant(applicantData, file) {
-  const { job: jobId, type } = applicantData;
-
-  if (type !== 'hr_imported') {
-    throw invalidRequest('Applicant type must be hr_imported');
-  }
+  const { job: jobId } = applicantData;
   if (!mongoose.isValidObjectId(jobId)) {
     throw invalidRequest('Invalid job id');
   }
@@ -135,7 +131,7 @@ async function importApplicant(applicantData, file) {
   }
 
   return applicantRepository.create({
-    type,
+    type: 'hr_imported',
     job: jobId,
     applicant: null,
     cv,
@@ -163,8 +159,11 @@ async function getAllApplicants({
   previous,
   page,
   limit,
-}) {
+}, user) {
   const skip = (page - 1) * limit;
+  const jobIds = user?.role === 'hr'
+    ? await jobRepository.findIdsByCreator(user.id)
+    : undefined;
   const createdAtRange = createDateRangeFilterWithPrevious({
     min_date,
     max_date,
@@ -173,6 +172,7 @@ async function getAllApplicants({
   const [applicants, total] = await Promise.all([
     applicantRepository.findAll({
       jobId,
+      jobIds,
       status,
       search,
       createdAtRange,
@@ -182,6 +182,7 @@ async function getAllApplicants({
     }),
     applicantRepository.countAll({
       jobId,
+      jobIds,
       status,
       search,
       createdAtRange,

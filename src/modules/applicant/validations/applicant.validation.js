@@ -89,7 +89,6 @@ const createApplicantSchema = z.discriminatedUnion('type', [
 
 const importApplicantSchema = z
   .object({
-    type: z.literal('hr_imported'),
     job: objectIdSchema,
   })
   .strict();

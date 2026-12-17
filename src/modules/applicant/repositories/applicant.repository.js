@@ -16,9 +16,9 @@ function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function createFilter({ jobId, status, search, createdAtRange }) {
-  return {
-    ...(jobId ? { job: jobId } : {}),
+function createFilter({ jobId, jobIds, status, search, createdAtRange }) {
+  const filter = {
+    ...(jobIds ? { job: { $in: jobIds } } : jobId ? { job: jobId } : {}),
     ...(status ? { status } : {}),
     ...(createdAtRange ? { createdAt: createdAtRange } : {}),
     ...(search
@@ -30,10 +30,15 @@ function createFilter({ jobId, status, search, createdAtRange }) {
         }
       : {}),
   };
+
+  if (jobId && jobIds) {
+    filter.$and = [{ job: jobId }];
+  }
+  return filter;
 }
 
-function findAll({ jobId, status, search, createdAtRange, sort, skip, limit }) {
-  const filter = createFilter({ jobId, status, search, createdAtRange });
+function findAll({ jobId, jobIds, status, search, createdAtRange, sort, skip, limit }) {
+  const filter = createFilter({ jobId, jobIds, status, search, createdAtRange });
   const sortOrder =
     sort === 'score'
       ? { 'matching.score': -1, createdAt: -1 }
@@ -48,9 +53,9 @@ function findAll({ jobId, status, search, createdAtRange, sort, skip, limit }) {
     .lean();
 }
 
-function countAll({ jobId, status, search, createdAtRange }) {
+function countAll({ jobId, jobIds, status, search, createdAtRange }) {
   return Applicant.countDocuments(
-    createFilter({ jobId, status, search, createdAtRange })
+    createFilter({ jobId, jobIds, status, search, createdAtRange })
   );
 }
 

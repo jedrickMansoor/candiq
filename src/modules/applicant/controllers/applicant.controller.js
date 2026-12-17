@@ -40,7 +40,8 @@ async function importApplicant(req, res, next) {
 async function getAllApplicants(req, res, next) {
   try {
     const applicants = await applicantService.getAllApplicants(
-      res.locals.validatedQuery
+      res.locals.validatedQuery,
+      req.user
     );
     res.json(applicants);
   } catch (error) {

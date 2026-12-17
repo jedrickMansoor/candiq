@@ -74,15 +74,16 @@ async function updateJobStatus(id, status) {
   return job;
 }
 
-async function getAllJobs({ page, limit, min_date, max_date }) {
+async function getAllJobs({ page, limit, min_date, max_date }, user) {
   const skip = (page - 1) * limit;
   const createdAtRange =
     min_date || max_date
       ? createDateRangeFilter({ min_date, max_date })
       : undefined;
+  const createdBy = user?.role === 'hr' ? user.id : undefined;
   const [jobs, total] = await Promise.all([
-    jobRepository.findAll({ skip, limit, createdAtRange }),
-    jobRepository.countAll(createdAtRange),
+    jobRepository.findAll({ skip, limit, createdAtRange, createdBy }),
+    jobRepository.countAll(createdAtRange, createdBy),
   ]);
   const questions = jobs.length
     ? await jobQuestionRepository.findByJobIds(jobs.map((job) => job._id))

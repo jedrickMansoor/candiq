@@ -39,7 +39,7 @@ async function updateJobStatus(req, res, next) {
 
 async function getAllJobs(req, res, next) {
   try {
-    const result = await jobService.getAllJobs(res.locals.validatedQuery);
+    const result = await jobService.getAllJobs(res.locals.validatedQuery, req.user);
     res.json(result);
   } catch (error) {
     next(error);
