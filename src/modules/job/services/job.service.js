@@ -4,6 +4,7 @@ import * as jobQuestionRepository from '../repositories/job-question.repository.
 import * as applicantRepository from '../../applicant/repositories/applicant.repository.js';
 import { generateJobSummary } from './ai.service.js';
 import { createDateRangeFilter } from '../../../utils/date-range.utils.js';
+import { createGoogleFormForJob } from '../../google/services/googleForms.service.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -21,6 +22,68 @@ async function createJob(jobData, userId) {
     summary,
     createdBy: userId,
   });
+}
+
+async function createJobGoogleForm(jobId, userId) {
+  validateJobId(jobId);
+
+  // 1. Find the job.
+  const job = await jobRepository.findById(jobId);
+
+  if (!job) {
+    const error = new Error('Job not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Ensure the HR employee owns this job.
+  if (job.createdBy.toString() !== userId.toString()) {
+    const error = new Error(
+      'You are not allowed to create a Google Form for this job'
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // 3. Prevent creating duplicate forms.
+  if (job.googleForm?.isCreated) {
+    const error = new Error(
+      'A Google Form has already been created for this job'
+    );
+    error.statusCode = 409;
+    throw error;
+  }
+
+  // 4. Get the job's application questions.
+  const questions = await jobQuestionRepository.findByJobId(jobId);
+
+  if (!questions.length) {
+    const error = new Error(
+      'Please add application questions before creating the Google Form'
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // 5. Create Google Form using this HR employee's Google account.
+  const form = await createGoogleFormForJob({
+    userId,
+    job,
+    questions,
+  });
+
+  // 6. Save Google Form details in the Job document.
+  const updatedJob = await jobRepository.updateById(jobId, {
+    googleForm: {
+      formId: form.formId,
+      formUrl: form.formUrl,
+      isCreated: true,
+      isPublished: false,
+      createdAt: new Date(),
+    },
+  });
+
+  return updatedJob;
 }
 
 async function validateStatusTransition(id, nextStatus) {
@@ -163,6 +226,7 @@ async function deleteJob(id) {
 
 export {
   createJob,
+  createJobGoogleForm,
   updateJob,
   updateJobStatus,
   getAllJobs,

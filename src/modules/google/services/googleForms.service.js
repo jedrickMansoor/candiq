@@ -1,75 +1,213 @@
-import { google } from "googleapis";
+import { getValidGoogleAccessToken } from "./googleOAuth.service.js";
 
-export function createGoogleFormsService(auth) {
-  if (!auth) {
-    throw new Error("Google OAuth client is required");
+const GOOGLE_FORMS_API = "https://forms.googleapis.com/v1/forms";
+
+function createError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+async function googleFormsRequest(url, accessToken, options = {}) {
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    console.error("Google Forms API Error:", {
+      status: response.status,
+      message: data?.error?.message,
+    });
+
+    throw createError(
+      data?.error?.message || "Google Forms API request failed",
+      response.status >= 500 ? 502 : response.status
+    );
   }
 
-  const forms = google.forms({
-    version: "v1",
-    auth,
-  });
+  return data;
+}
 
-  const drive = google.drive({
-    version: "v3",
-    auth,
-  });
+function mapQuestionToGoogleFormat(question) {
+  const baseQuestion = {
+    required: question.required,
+  };
 
-  return {
-    // Get form details
-    async getForm(formId) {
-      const { data } = await forms.forms.get({ formId });
-      return data;
-    },
-
-    // Create an empty form
-    async createForm({ title }) {
-      if (!title?.trim()) {
-        throw new Error("Form title is required");
-      }
-
-      const { data } = await forms.forms.create({
-        requestBody: {
-          info: { title: title.trim() },
-        },
-      });
-
-      return data;
-    },
-
-    // Add questions or update form content
-    async batchUpdateForm(formId, requests) {
-      const { data } = await forms.forms.batchUpdate({
-        formId,
-        requestBody: { requests },
-      });
-
-      return data;
-    },
-
-    // Publish form and enable responses
-    async publishForm(formId) {
-      const { data } = await forms.forms.setPublishSettings({
-        formId,
-        requestBody: {
-          publishSettings: {
-            publishState: {
-              isPublished: true,
-              isAcceptingResponses: true,
+  switch (question.type) {
+    case "text":
+      return {
+        title: question.question,
+        questionItem: {
+          question: {
+            ...baseQuestion,
+            textQuestion: {
+              paragraph: false,
             },
           },
-          updateMask: "publishState",
         },
-      });
+      };
 
-      return data;
+    case "textarea":
+      return {
+        title: question.question,
+        questionItem: {
+          question: {
+            ...baseQuestion,
+            textQuestion: {
+              paragraph: true,
+            },
+          },
+        },
+      };
+
+    case "number":
+      // Google Forms API represents this as a text question.
+      // Numeric validation is not added in this first version.
+      return {
+        title: question.question,
+        questionItem: {
+          question: {
+            ...baseQuestion,
+            textQuestion: {
+              paragraph: false,
+            },
+          },
+        },
+      };
+
+    case "select": {
+      const options = (question.options || [])
+        .map((option) => String(option).trim())
+        .filter(Boolean);
+
+      if (options.length < 2) {
+        throw createError(
+          `Question "${question.question}" needs at least two options`
+        );
+      }
+
+      return {
+        title: question.question,
+        questionItem: {
+          question: {
+            ...baseQuestion,
+            choiceQuestion: {
+              type: "DROP_DOWN",
+              options: options.map((value) => ({ value })),
+              shuffle: false,
+            },
+          },
+        },
+      };
+    }
+
+    case "boolean":
+      return {
+        title: question.question,
+        questionItem: {
+          question: {
+            ...baseQuestion,
+            choiceQuestion: {
+              type: "RADIO",
+              options: [
+                { value: "Yes" },
+                { value: "No" },
+              ],
+              shuffle: false,
+            },
+          },
+        },
+      };
+
+    default:
+      throw createError(
+        `Unsupported question type: ${question.type}`
+      );
+  }
+}
+
+export async function createGoogleFormForJob({
+  userId,
+  job,
+  questions,
+}) {
+  if (!userId || !job?._id || !job?.title) {
+    throw createError("Valid user and job information are required");
+  }
+
+  if (!Array.isArray(questions) || questions.length === 0) {
+    throw createError(
+      "Add at least one application question before creating the Google Form"
+    );
+  }
+
+  // 1. Get the HR employee's valid Google access token.
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  // 2. Create an empty Google Form.
+  const createdForm = await googleFormsRequest(
+    GOOGLE_FORMS_API,
+    accessToken,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        info: {
+          title: `Application - ${job.title}`,
+        },
+      }),
+    }
+  );
+
+  if (!createdForm.formId) {
+    throw createError("Google did not return a Form ID", 502);
+  }
+
+  // 3. Convert Candiq questions into Google Forms questions.
+  const requests = [
+    {
+      updateFormInfo: {
+        info: {
+          description:
+            job.summary ||
+            job.description ||
+            `Application form for ${job.title}`,
+        },
+        updateMask: "description",
+      },
     },
 
-    // Delete form through Google Drive API
-    async deleteForm(formId) {
-      await drive.files.delete({
-        fileId: formId,
-      });
-    },
+    ...questions.map((question, index) => ({
+      createItem: {
+        item: mapQuestionToGoogleFormat(question),
+        location: {
+          index,
+        },
+      },
+    })),
+  ];
+
+  // 4. Add all questions in one batch.
+  await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${createdForm.formId}:batchUpdate`,
+    accessToken,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        requests,
+      }),
+    }
+  );
+
+  // 5. Return the Form information.
+  return {
+    formId: createdForm.formId,
+    formUrl: createdForm.responderUri,
   };
 }

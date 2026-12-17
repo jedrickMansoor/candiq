@@ -10,6 +10,7 @@ import {
 } from "../validations/job.validation.js";
 import {
   createJob,
+  createJobGoogleForm,
   updateJob,
   updateJobStatus,
   getAllJobs,
@@ -44,6 +45,12 @@ router.post(
   isAdminAndHr,
   validate(createJobSchema),
   createJob,
+);
+router.post(
+  "/:id/google-form",
+  authenticate,
+  isAdminAndHr,
+  createJobGoogleForm,
 );
 router.patch(
   "/:id/status",

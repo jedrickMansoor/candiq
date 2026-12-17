@@ -12,6 +12,22 @@ async function createJob(req, res, next) {
   }
 }
 
+async function createJobGoogleForm(req, res, next) {
+  try {
+    const job = await jobService.createJobGoogleForm(
+      req.params.id,
+      req.user.id
+    );
+
+    res.status(201).json({
+      message: 'Google Form created successfully',
+      googleForm: job.googleForm,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function updateJob(req, res, next) {
   try {
     const job = await jobService.updateJob(req.params.id, req.body);
@@ -78,6 +94,7 @@ async function deleteJob(req, res, next) {
 
 export {
   createJob,
+  createJobGoogleForm,
   updateJob,
   updateJobStatus,
   getAllJobs,
