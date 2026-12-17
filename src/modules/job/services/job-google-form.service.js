@@ -7,6 +7,7 @@ import {
   createGoogleFormForJob,
   publishGoogleForm,
   getGoogleForm,
+  ensureApplicantFieldsInGoogleForm,
 } from "../../google/services/googleForms.service.js";
 
 function createError(message, statusCode = 400) {
@@ -57,9 +58,31 @@ export async function generateJobGoogleForm(jobId, userId) {
 
   // 4. Prevent duplicate generation.
   if (job.googleForm?.isPublished) {
+    const applicantFieldMappings =
+      await ensureApplicantFieldsInGoogleForm({
+        userId,
+        formId: job.googleForm.formId,
+      });
+
+    const updatedJob = await jobRepository.updateById(jobId, {
+      googleForm: {
+        ...job.googleForm.toObject?.() ?? job.googleForm,
+        applicantFieldMappings,
+      },
+    });
+
+    if (!updatedJob) {
+      throw createError(
+        "Applicant field mappings could not be saved",
+        500
+      );
+    }
+
     return {
-      formId: job.googleForm.formId,
-      formUrl: job.googleForm.formUrl,
+      formId: updatedJob.googleForm.formId,
+      formUrl: updatedJob.googleForm.formUrl,
+      applicantFieldMappings:
+        updatedJob.googleForm.applicantFieldMappings,
       isCreated: true,
       isPublished: true,
     };
