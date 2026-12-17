@@ -10,6 +10,9 @@ import {
   downloadGoogleDriveFile,
 } from '../../google/services/googleForms.service.js';
 import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/uploadPdf.js';
+import {
+  syncGoogleFormApplicants,
+} from '../../applicant/services/applicant.service.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -130,6 +133,48 @@ async function getJobGoogleFormResponses(jobId, userId) {
   console.dir(responses, { depth: null });
 
   return responses;
+}
+
+async function syncJobGoogleFormApplicants(jobId, userId) {
+  validateJobId(jobId);
+
+  // 1. Find the job.
+  const job = await jobRepository.findById(jobId);
+
+  if (!job) {
+    const error = new Error('Job not found');
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // 2. Ensure the HR employee owns this job.
+  if (job.createdBy.toString() !== userId.toString()) {
+    const error = new Error(
+      'You are not allowed to synchronize applicants for this job'
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  // 3. Ensure Google Form exists.
+  if (!job.googleForm?.isCreated || !job.googleForm?.formId) {
+    throw invalidRequest(
+      'Google Form has not been created for this job'
+    );
+  }
+
+  // 4. Ensure Google Form is published.
+  if (!job.googleForm?.isPublished) {
+    throw invalidRequest(
+      'Google Form has not been published'
+    );
+  }
+
+  // 5. Synchronize responses and create applicants.
+  return syncGoogleFormApplicants({
+    job,
+    userId,
+  });
 }
 
 async function testGoogleFormCVUpload({
@@ -320,6 +365,7 @@ export {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  syncJobGoogleFormApplicants,
   testGoogleDriveDownload,
   testGoogleFormCVUpload,
   updateJob,

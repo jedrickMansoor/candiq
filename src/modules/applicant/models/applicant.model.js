@@ -21,6 +21,11 @@ const applicantSchema = new mongoose.Schema(
       enum: ["platform", "google_form", "hr_imported"],
       required: true,
     },
+    googleResponseId: {
+      type: String,
+      trim: true,
+      default: undefined,
+    },
     job: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Job",
@@ -135,6 +140,18 @@ const applicantSchema = new mongoose.Schema(
   {
     timestamps: true,
   },
+);
+
+// Prevent importing the same Google Form response more than once per job.
+applicantSchema.index(
+  { job: 1, googleResponseId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: {
+      googleResponseId: { $type: "string" },
+    },
+    name: "unique_google_response_per_job",
+  }
 );
 
 const Applicant = mongoose.model("Applicant", applicantSchema);

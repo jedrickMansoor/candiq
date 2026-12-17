@@ -5,6 +5,13 @@ function create(applicantData) {
   return Applicant.create(applicantData);
 }
 
+function findByGoogleResponseId(jobId, responseId) {
+  return Applicant.findOne({
+    job: jobId,
+    googleResponseId: responseId,
+  }).lean();
+}
+
 function countQuestionsForJob(jobId, questionIds) {
   return JobQuestion.countDocuments({
     job: jobId,
@@ -88,6 +95,7 @@ function updateStatusById(id, currentStatus, status, reviewedBy, reviewedAt) {
 
 export {
   create,
+  findByGoogleResponseId,
   countQuestionsForJob,
   findAll,
   countAll,

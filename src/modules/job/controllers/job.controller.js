@@ -46,6 +46,22 @@ async function getJobGoogleFormResponses(req, res, next) {
   }
 }
 
+async function syncJobGoogleFormApplicants(req, res, next) {
+  try {
+    const result = await jobService.syncJobGoogleFormApplicants(
+      req.params.id,
+      req.user.id
+    );
+
+    res.status(200).json({
+      message: 'Google Form applicants synchronized successfully',
+      result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function testGoogleDriveDownload(req, res, next) {
   try {
     const { fileId, fileName } = req.body || {};
@@ -141,6 +157,7 @@ export {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  syncJobGoogleFormApplicants,
   testGoogleDriveDownload,
   updateJob,
   updateJobStatus,

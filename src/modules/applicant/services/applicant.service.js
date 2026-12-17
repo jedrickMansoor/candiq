@@ -7,6 +7,10 @@ import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/up
 import { sendEmail } from '../../../services/email.service.js';
 import { shortlistedEmailTemplate } from '../../../templates/emails/index.js';
 import { createDateRangeFilterWithPrevious } from '../../../utils/date-range.utils.js';
+import {
+  getGoogleFormResponses,
+  downloadGoogleDriveFile,
+} from '../../google/services/googleForms.service.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -147,6 +151,227 @@ async function importApplicant(applicantData, file) {
     reviewedBy: null,
     reviewedAt: null,
   });
+}
+
+async function syncGoogleFormApplicants({ job, userId }) {
+  const jobId = job._id;
+
+  if (!job.googleForm?.formId) {
+    throw invalidRequest('Google Form has not been created for this job');
+  }
+
+  if (!job.googleForm?.isPublished) {
+    throw invalidRequest('Google Form has not been published');
+  }
+
+  const responses = await getGoogleFormResponses({
+    userId,
+    formId: job.googleForm.formId,
+  });
+
+  const applicantMappings =
+    job.googleForm.applicantFieldMappings || {};
+
+  const questionMappings =
+    job.googleForm.questionMappings || [];
+
+  const results = {
+    totalResponses: responses.length,
+    imported: 0,
+    skipped: 0,
+    failed: 0,
+    details: [],
+  };
+
+  const getTextAnswer = (response, questionId) => {
+    if (!questionId) return null;
+
+    return (
+      response.answers?.[questionId]?.textAnswers?.answers
+        ?.map((answer) => answer.value)
+        .join(', ') || null
+    );
+  };
+
+  for (const response of responses) {
+    try {
+      // 1. Prevent duplicate imports.
+      const existing =
+        await applicantRepository.findByGoogleResponseId(
+          jobId,
+          response.responseId
+        );
+
+      if (existing) {
+        results.skipped++;
+
+        results.details.push({
+          responseId: response.responseId,
+          status: 'skipped',
+          reason: 'Already imported',
+        });
+
+        continue;
+      }
+
+      // 2. Extract applicant information.
+      const applicantName = getTextAnswer(
+        response,
+        applicantMappings.name
+      );
+
+      const email = getTextAnswer(
+        response,
+        applicantMappings.email
+      );
+
+      const phone = getTextAnswer(
+        response,
+        applicantMappings.phone
+      );
+
+      if (!applicantName || !email || !phone) {
+        results.skipped++;
+
+        results.details.push({
+          responseId: response.responseId,
+          status: 'skipped',
+          reason: 'Name, email or phone is missing',
+        });
+
+        continue;
+      }
+
+      // 3. Extract CV upload.
+      const cvAnswer = Object.values(response.answers || {}).find(
+        (answer) => answer.fileUploadAnswers?.answers?.length
+      );
+
+      const uploadedFile =
+        cvAnswer?.fileUploadAnswers?.answers?.[0];
+
+      if (!uploadedFile?.fileId) {
+        results.skipped++;
+
+        results.details.push({
+          responseId: response.responseId,
+          status: 'skipped',
+          reason: 'CV is missing',
+        });
+
+        continue;
+      }
+
+      if (uploadedFile.mimeType !== 'application/pdf') {
+        results.skipped++;
+
+        results.details.push({
+          responseId: response.responseId,
+          status: 'skipped',
+          reason: 'Only PDF CV files are supported',
+        });
+
+        continue;
+      }
+
+      // 4. Extract job-specific answers.
+      const answers = questionMappings.map((mapping) => {
+        const value = getTextAnswer(
+          response,
+          mapping.googleQuestionId
+        );
+
+        return {
+          question: mapping.jobQuestionId,
+          answer: value,
+        };
+      }).filter((item) => item.answer !== null);
+
+      // 5. Download CV from Google Drive.
+      const downloadedFile = await downloadGoogleDriveFile({
+        userId,
+        fileId: uploadedFile.fileId,
+      });
+
+      if (downloadedFile.mimeType !== 'application/pdf') {
+        throw invalidRequest('Downloaded CV is not a PDF file');
+      }
+
+      // 6. Upload CV to Cloudinary.
+      const cv = await uploadPdfToCloudinary({
+        buffer: downloadedFile.buffer,
+        originalName: uploadedFile.fileName || 'applicant-cv.pdf',
+      });
+
+      // 7. Create Applicant document.
+      const applicant = await applicantRepository.create({
+        type: 'google_form',
+        googleResponseId: response.responseId,
+        job: jobId,
+        applicant: null,
+
+        applicantName,
+        email,
+        phone,
+
+        cv,
+        answers,
+
+        processingStatus: 'processing',
+        status: 'pending',
+
+        reviewedBy: null,
+        reviewedAt: null,
+      });
+
+      // 8. Run existing AI CV analysis.
+      try {
+        const analysis = await analyzeApplicantCV({
+          cvUrl: applicant.cv.url,
+          job,
+        });
+
+        // Keep Google Form contact details.
+        applicant.aiAnalysis = analysis.aiAnalysis;
+        applicant.experience = analysis.experience;
+        applicant.matching = analysis.matching;
+        applicant.processingStatus = 'completed';
+      } catch (analysisError) {
+        applicant.processingStatus = 'failed';
+
+        console.error(
+          `Google Form CV analysis failed for ${applicant._id}:`,
+          analysisError.message
+        );
+      }
+
+      await applicant.save();
+
+      results.imported++;
+
+      results.details.push({
+        responseId: response.responseId,
+        applicantId: applicant._id,
+        status: 'imported',
+        processingStatus: applicant.processingStatus,
+      });
+    } catch (error) {
+      results.failed++;
+
+      console.error(
+        `Google Form response import failed (${response.responseId}):`,
+        error.message
+      );
+
+      results.details.push({
+        responseId: response.responseId,
+        status: 'failed',
+        reason: error.message,
+      });
+    }
+  }
+
+  return results;
 }
 
 async function getAllApplicants({
@@ -297,6 +522,7 @@ async function updateApplicantStatus(id, status, reviewerId) {
 export {
   createApplicant,
   importApplicant,
+  syncGoogleFormApplicants,
   getAllApplicants,
   getApplicantById,
   updateApplicantStatus,

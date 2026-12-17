@@ -12,6 +12,7 @@ import {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  syncJobGoogleFormApplicants,
   testGoogleDriveDownload,
   updateJob,
   updateJobStatus,
@@ -59,6 +60,12 @@ router.get(
   authenticate,
   isAdminAndHr,
   getJobGoogleFormResponses,
+);
+router.post(
+  "/:id/google-form/sync",
+  authenticate,
+  isAdminAndHr,
+  syncJobGoogleFormApplicants,
 );
 router.post(
   "/:id/google-form/test-cv-download",
