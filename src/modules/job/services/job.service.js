@@ -126,7 +126,7 @@ async function getJobGoogleFormResponses(jobId, userId) {
   });
 }
 
-export async function testGoogleFormCVUpload({
+async function testGoogleFormCVUpload({
   jobId,
   userId,
   fileId,
