@@ -6,6 +6,7 @@ import * as jobQuestionRepository from "../repositories/job-question.repository.
 import {
   createGoogleFormForJob,
   publishGoogleForm,
+  getGoogleForm,
 } from "../../google/services/googleForms.service.js";
 
 function createError(message, statusCode = 400) {
@@ -35,6 +36,18 @@ export async function generateJobGoogleForm(jobId, userId) {
 
   if (!job) {
     throw createError("Job not found", 404);
+  }
+
+  if (job.googleForm?.formId) {
+    const form = await getGoogleForm({
+      userId,
+      formId: job.googleForm.formId,
+    });
+
+    console.log(
+      "EXISTING GOOGLE FORM ITEMS:",
+      JSON.stringify(form.items, null, 2)
+    );
   }
 
   // 3. Verify job ownership.

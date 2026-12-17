@@ -288,6 +288,22 @@ export async function createGoogleFormForJob({
   };
 }
 
+export async function getGoogleForm({ userId, formId }) {
+  if (!userId || !formId) {
+    throw createError("User ID and Form ID are required");
+  }
+
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const form = await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${formId}`,
+    accessToken,
+    { method: "GET" }
+  );
+
+  return form;
+}
+
 export async function publishGoogleForm({ userId, formId }) {
   if (!userId || !formId) {
     throw createError("User ID and Form ID are required");
