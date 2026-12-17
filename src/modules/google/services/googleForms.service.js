@@ -148,10 +148,10 @@ export async function createGoogleFormForJob({
     );
   }
 
-  // 1. Get the HR employee's valid Google access token.
+  // 1. Get HR employee's Google access token.
   const accessToken = await getValidGoogleAccessToken(userId);
 
-  // 2. Create an empty Google Form.
+  // 2. Create empty Google Form.
   const createdForm = await googleFormsRequest(
     GOOGLE_FORMS_API,
     accessToken,
@@ -169,7 +169,7 @@ export async function createGoogleFormForJob({
     throw createError("Google did not return a Form ID", 502);
   }
 
-  // 3. Convert Candiq questions into Google Forms questions.
+  // 3. Prepare Google Forms requests.
   const requests = [
     {
       updateFormInfo: {
@@ -193,8 +193,8 @@ export async function createGoogleFormForJob({
     })),
   ];
 
-  // 4. Add all questions in one batch.
-  await googleFormsRequest(
+  // 4. Add questions and capture Google's response.
+  const batchResponse = await googleFormsRequest(
     `${GOOGLE_FORMS_API}/${createdForm.formId}:batchUpdate`,
     accessToken,
     {
@@ -205,10 +205,29 @@ export async function createGoogleFormForJob({
     }
   );
 
-  // 5. Return the Form information.
+  // 5. Map Google question IDs to MongoDB question IDs.
+  const questionMappings = questions.map((question, index) => {
+    const googleQuestionId =
+      batchResponse.replies?.[index + 1]?.createItem?.questionId?.[0];
+
+    if (!googleQuestionId) {
+      throw createError(
+        `Google question ID missing for: ${question.question}`,
+        502
+      );
+    }
+
+    return {
+      googleQuestionId,
+      jobQuestionId: question._id,
+    };
+  });
+
+  // 6. Return Form information and mappings.
   return {
     formId: createdForm.formId,
     formUrl: createdForm.responderUri,
+    questionMappings,
   };
 }
 

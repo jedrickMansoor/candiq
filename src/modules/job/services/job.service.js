@@ -91,6 +91,7 @@ async function createJobGoogleForm(jobId, userId) {
       isCreated: true,
       isPublished: false,
       createdAt: new Date(),
+      questionMappings: form.questionMappings,
     },
   });
 

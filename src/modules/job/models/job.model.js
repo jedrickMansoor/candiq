@@ -110,6 +110,21 @@ const jobSchema = new mongoose.Schema(
         type: Date,
         default: null,
       },
+
+      // Google Forms question ID -> MongoDB JobQuestion ID
+      questionMappings: [
+        {
+          googleQuestionId: {
+            type: String,
+            required: true,
+          },
+          jobQuestionId: {
+            type: mongoose.Schema.Types.ObjectId,
+            ref: 'JobQuestion',
+            required: true,
+          },
+        },
+      ],
     },
   },
   {
