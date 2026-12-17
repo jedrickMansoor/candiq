@@ -45,6 +45,23 @@ async function getJobGoogleFormResponses(req, res, next) {
   }
 }
 
+async function testGoogleDriveDownload(req, res, next) {
+  try {
+    const result = await jobService.testGoogleDriveDownload(
+      req.params.id,
+      req.body.fileId,
+      req.user.id
+    );
+
+    res.status(200).json({
+      message: 'Google Drive file downloaded successfully',
+      file: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function updateJob(req, res, next) {
   try {
     const job = await jobService.updateJob(req.params.id, req.body);
@@ -113,6 +130,7 @@ export {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  testGoogleDriveDownload,
   updateJob,
   updateJobStatus,
   getAllJobs,

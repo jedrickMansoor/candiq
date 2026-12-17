@@ -7,6 +7,7 @@ import { createDateRangeFilter } from '../../../utils/date-range.utils.js';
 import {
   createGoogleFormForJob,
   getGoogleFormResponses,
+  downloadGoogleDriveFile,
 } from '../../google/services/googleForms.service.js';
 
 function validateJobId(id) {
@@ -116,6 +117,35 @@ async function getJobGoogleFormResponses(jobId, userId) {
     userId,
     formId: job.googleForm.formId,
   });
+}
+
+async function testGoogleDriveDownload(jobId, fileId, userId) {
+  validateJobId(jobId);
+
+  const job = await jobRepository.findById(jobId);
+
+  if (!job) {
+    const error = new Error("Job not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (job.createdBy.toString() !== userId.toString()) {
+    const error = new Error("You are not allowed to access this job");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  const file = await downloadGoogleDriveFile({
+    userId,
+    fileId,
+  });
+
+  return {
+    mimeType: file.mimeType,
+    size: file.size,
+    isDownloaded: file.buffer.length > 0,
+  };
 }
 
 async function validateStatusTransition(id, nextStatus) {
@@ -260,6 +290,7 @@ export {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  testGoogleDriveDownload,
   updateJob,
   updateJobStatus,
   getAllJobs,

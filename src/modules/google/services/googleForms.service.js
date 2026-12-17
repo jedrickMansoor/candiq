@@ -227,3 +227,50 @@ export async function getGoogleFormResponses({ userId, formId }) {
 
   return data.responses || [];
 }
+
+async function googleDriveRequest(url, accessToken) {
+  const response = await fetch(url, {
+    method: "GET",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+
+    throw createError(
+      errorData.error?.message || "Google Drive request failed",
+      response.status
+    );
+  }
+
+  return response;
+}
+
+export async function downloadGoogleDriveFile({ userId, fileId }) {
+  if (!userId || !fileId) {
+    throw createError("User ID and File ID are required");
+  }
+
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const url = new URL(
+    `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`
+  );
+
+  url.searchParams.set("alt", "media");
+
+  const response = await googleDriveRequest(
+    url.toString(),
+    accessToken
+  );
+
+  const arrayBuffer = await response.arrayBuffer();
+
+  return {
+    buffer: Buffer.from(arrayBuffer),
+    mimeType: response.headers.get("content-type"),
+    size: arrayBuffer.byteLength,
+  };
+}

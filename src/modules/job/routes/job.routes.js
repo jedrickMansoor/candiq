@@ -12,6 +12,7 @@ import {
   createJob,
   createJobGoogleForm,
   getJobGoogleFormResponses,
+  testGoogleDriveDownload,
   updateJob,
   updateJobStatus,
   getAllJobs,
@@ -58,6 +59,12 @@ router.get(
   authenticate,
   isAdminAndHr,
   getJobGoogleFormResponses,
+);
+router.post(
+  "/:id/google-form/test-cv-download",
+  authenticate,
+  isAdminAndHr,
+  testGoogleDriveDownload,
 );
 router.patch(
   "/:id/status",
