@@ -26,6 +26,13 @@ export async function generateJobGoogleForm(jobId, userId) {
   // 2. Find job.
   const job = await jobRepository.findById(jobId);
 
+  console.log("EXISTING GOOGLE FORM:", {
+    formId: job?.googleForm?.formId,
+    isPublished: job?.googleForm?.isPublished,
+    applicantFieldMappings: job?.googleForm?.applicantFieldMappings,
+    questionMappings: job?.googleForm?.questionMappings,
+  });
+
   if (!job) {
     throw createError("Job not found", 404);
   }
