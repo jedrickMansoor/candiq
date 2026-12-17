@@ -47,9 +47,17 @@ async function getJobGoogleFormResponses(req, res, next) {
 
 async function testGoogleDriveDownload(req, res, next) {
   try {
+    const { fileId } = req.body || {};
+
+    if (!fileId) {
+      return res.status(400).json({
+        message: 'Google Drive fileId is required',
+      });
+    }
+
     const result = await jobService.testGoogleDriveDownload(
       req.params.id,
-      req.body.fileId,
+      fileId,
       req.user.id
     );
 
