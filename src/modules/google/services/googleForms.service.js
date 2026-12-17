@@ -169,7 +169,23 @@ export async function createGoogleFormForJob({
     throw createError("Google did not return a Form ID", 502);
   }
 
-  // 3. Prepare Google Forms requests.
+  // 3. Applicant information questions.
+  const applicantFields = [
+    {
+      key: "name",
+      title: "Full Name",
+    },
+    {
+      key: "email",
+      title: "Email Address",
+    },
+    {
+      key: "phone",
+      title: "Phone Number",
+    },
+  ];
+
+  // 4. Prepare Google Forms requests.
   const requests = [
     {
       updateFormInfo: {
@@ -183,17 +199,38 @@ export async function createGoogleFormForJob({
       },
     },
 
-    ...questions.map((question, index) => ({
+    // Applicant information questions first.
+    ...applicantFields.map((field, index) => ({
       createItem: {
-        item: mapQuestionToGoogleFormat(question),
+        item: {
+          title: field.title,
+          questionItem: {
+            question: {
+              required: true,
+              textQuestion: {
+                paragraph: false,
+              },
+            },
+          },
+        },
         location: {
           index,
         },
       },
     })),
+
+    // Job-specific questions afterward.
+    ...questions.map((question, index) => ({
+      createItem: {
+        item: mapQuestionToGoogleFormat(question),
+        location: {
+          index: index + applicantFields.length,
+        },
+      },
+    })),
   ];
 
-  // 4. Add questions and capture Google's response.
+  // 5. Create questions.
   const batchResponse = await googleFormsRequest(
     `${GOOGLE_FORMS_API}/${createdForm.formId}:batchUpdate`,
     accessToken,
@@ -205,10 +242,29 @@ export async function createGoogleFormForJob({
     }
   );
 
-  // 5. Map Google question IDs to MongoDB question IDs.
-  const questionMappings = questions.map((question, index) => {
+  // 6. Extract applicant field question IDs.
+  const applicantFieldMappings = {};
+
+  applicantFields.forEach((field, index) => {
     const googleQuestionId =
       batchResponse.replies?.[index + 1]?.createItem?.questionId?.[0];
+
+    if (!googleQuestionId) {
+      throw createError(
+        `Google question ID missing for ${field.title}`,
+        502
+      );
+    }
+
+    applicantFieldMappings[field.key] = googleQuestionId;
+  });
+
+  // 7. Map job-specific questions.
+  const questionMappings = questions.map((question, index) => {
+    const googleQuestionId =
+      batchResponse.replies?.[
+        index + applicantFields.length + 1
+      ]?.createItem?.questionId?.[0];
 
     if (!googleQuestionId) {
       throw createError(
@@ -223,12 +279,40 @@ export async function createGoogleFormForJob({
     };
   });
 
-  // 6. Return Form information and mappings.
+  // 8. Return form information.
   return {
     formId: createdForm.formId,
     formUrl: createdForm.responderUri,
+    applicantFieldMappings,
     questionMappings,
   };
+}
+
+export async function publishGoogleForm({ userId, formId }) {
+  if (!userId || !formId) {
+    throw createError("User ID and Form ID are required");
+  }
+
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  const response = await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${formId}:setPublishSettings`,
+    accessToken,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        publishSettings: {
+          publishState: {
+            isPublished: true,
+            isAcceptingResponses: true,
+          },
+        },
+        updateMask: "publishState",
+      }),
+    }
+  );
+
+  return response;
 }
 
 export async function getGoogleFormResponses({ userId, formId }) {

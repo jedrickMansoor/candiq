@@ -111,6 +111,21 @@ const jobSchema = new mongoose.Schema(
         default: null,
       },
 
+      applicantFieldMappings: {
+        name: {
+          type: String,
+          default: null,
+        },
+        email: {
+          type: String,
+          default: null,
+        },
+        phone: {
+          type: String,
+          default: null,
+        },
+      },
+
       // Google Forms question ID -> MongoDB JobQuestion ID
       questionMappings: [
         {

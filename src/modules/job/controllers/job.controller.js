@@ -1,4 +1,5 @@
 import * as jobService from '../services/job.service.js';
+import { generateJobGoogleForm } from '../services/job-google-form.service.js';
 
 async function createJob(req, res, next) {
   try {
@@ -14,14 +15,14 @@ async function createJob(req, res, next) {
 
 async function createJobGoogleForm(req, res, next) {
   try {
-    const job = await jobService.createJobGoogleForm(
+    const googleForm = await generateJobGoogleForm(
       req.params.id,
       req.user.id
     );
 
-    res.status(201).json({
-      message: 'Google Form created successfully',
-      googleForm: job.googleForm,
+    res.status(200).json({
+      message: 'Google Form created and published successfully',
+      googleForm,
     });
   } catch (error) {
     next(error);
