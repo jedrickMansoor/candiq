@@ -288,6 +288,105 @@ export async function createGoogleFormForJob({
   };
 }
 
+export async function ensureApplicantFieldsInGoogleForm({
+  userId,
+  formId,
+}) {
+  if (!userId || !formId) {
+    throw createError("User ID and Form ID are required");
+  }
+
+  const accessToken = await getValidGoogleAccessToken(userId);
+
+  // 1. Fetch existing form.
+  let form = await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${formId}`,
+    accessToken,
+    { method: "GET" }
+  );
+
+  const applicantFields = [
+    { key: "name", title: "Full Name" },
+    { key: "email", title: "Email Address" },
+    { key: "phone", title: "Phone Number" },
+  ];
+
+  // 2. Find fields that are missing.
+  const existingTitles = new Set(
+    (form.items || []).map((item) =>
+      item.title?.trim().toLowerCase()
+    )
+  );
+
+  const missingFields = applicantFields.filter(
+    (field) =>
+      !existingTitles.has(field.title.toLowerCase())
+  );
+
+  // 3. Add only missing fields.
+  if (missingFields.length > 0) {
+    const requests = missingFields.map((field, index) => ({
+      createItem: {
+        item: {
+          title: field.title,
+          questionItem: {
+            question: {
+              required: true,
+              textQuestion: {
+                paragraph: false,
+              },
+            },
+          },
+        },
+        location: {
+          index: (form.items || []).length + index,
+        },
+      },
+    }));
+
+    await googleFormsRequest(
+      `${GOOGLE_FORMS_API}/${formId}:batchUpdate`,
+      accessToken,
+      {
+        method: "POST",
+        body: JSON.stringify({ requests }),
+      }
+    );
+  }
+
+  // 4. Fetch updated form to get actual question IDs.
+  form = await googleFormsRequest(
+    `${GOOGLE_FORMS_API}/${formId}`,
+    accessToken,
+    { method: "GET" }
+  );
+
+  // 5. Build applicant field mappings.
+  const applicantFieldMappings = {};
+
+  for (const field of applicantFields) {
+    const item = (form.items || []).find(
+      (item) =>
+        item.title?.trim().toLowerCase() ===
+        field.title.toLowerCase()
+    );
+
+    const questionId =
+      item?.questionItem?.question?.questionId;
+
+    if (!questionId) {
+      throw createError(
+        `Could not find Google question ID for ${field.title}`,
+        502
+      );
+    }
+
+    applicantFieldMappings[field.key] = questionId;
+  }
+
+  return applicantFieldMappings;
+}
+
 export async function getGoogleForm({ userId, formId }) {
   if (!userId || !formId) {
     throw createError("User ID and Form ID are required");
