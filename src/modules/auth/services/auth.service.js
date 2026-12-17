@@ -259,7 +259,7 @@ async function changePassword(userId, oldPassword, newPassword) {
   return generateTokenPair(user);
 }
 
-async function forgotPassword({ email, authenticatedAndForgot }) {
+async function forgotPassword({ email, authenticatedAndForgot = false }) {
   const normalizedEmail = email.trim().toLowerCase();
   const user = await findUserByEmail(normalizedEmail);
 
@@ -270,7 +270,7 @@ async function forgotPassword({ email, authenticatedAndForgot }) {
   }
 
   if (authenticatedAndForgot) {
-    const temporaryPassword = randomBytes(3).toString('hex'); // 6 chars
+    const temporaryPassword = randomBytes(4).toString('hex'); // 8 chars
 
     user.password = temporaryPassword;
     user.canChangePassword = false;

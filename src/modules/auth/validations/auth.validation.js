@@ -44,7 +44,7 @@ const createHrUserSchema = z
 const forgotPasswordSchema = z
   .object({
     email: z.string().trim().email(),
-    authenticatedAndForgot: z.boolean(),
+    authenticatedAndForgot: z.boolean().optional().default(false),
   })
   .strict();
 
