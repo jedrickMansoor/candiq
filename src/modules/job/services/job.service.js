@@ -9,6 +9,7 @@ import {
   getGoogleFormResponses,
   downloadGoogleDriveFile,
 } from '../../google/services/googleForms.service.js';
+import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/uploadPdf.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -16,6 +17,12 @@ function validateJobId(id) {
     error.statusCode = 400;
     throw error;
   }
+}
+
+function invalidRequest(message) {
+  const error = new Error(message);
+  error.statusCode = 400;
+  return error;
 }
 
 async function createJob(jobData, userId) {
@@ -119,33 +126,50 @@ async function getJobGoogleFormResponses(jobId, userId) {
   });
 }
 
-async function testGoogleDriveDownload(jobId, fileId, userId) {
+export async function testGoogleFormCVUpload({
+  jobId,
+  userId,
+  fileId,
+  fileName,
+}) {
   validateJobId(jobId);
 
   const job = await jobRepository.findById(jobId);
 
   if (!job) {
-    const error = new Error("Job not found");
+    const error = new Error('Job not found');
     error.statusCode = 404;
     throw error;
   }
 
   if (job.createdBy.toString() !== userId.toString()) {
-    const error = new Error("You are not allowed to access this job");
+    const error = new Error('You are not allowed to access this job');
     error.statusCode = 403;
     throw error;
   }
 
-  const file = await downloadGoogleDriveFile({
+  const downloadedFile = await downloadGoogleDriveFile({
     userId,
     fileId,
   });
 
+  if (downloadedFile.mimeType !== 'application/pdf') {
+    throw invalidRequest('Only PDF CV files are supported');
+  }
+
+  const cv = await uploadPdfToCloudinary({
+    buffer: downloadedFile.buffer,
+    originalName: fileName || 'applicant-cv.pdf',
+  });
+
   return {
-    mimeType: file.mimeType,
-    size: file.size,
-    isDownloaded: file.buffer.length > 0,
+    cv,
+    size: downloadedFile.size,
   };
+}
+
+async function testGoogleDriveDownload(jobId, fileId, userId, fileName) {
+  return testGoogleFormCVUpload({ jobId, userId, fileId, fileName });
 }
 
 async function validateStatusTransition(id, nextStatus) {
@@ -291,6 +315,7 @@ export {
   createJobGoogleForm,
   getJobGoogleFormResponses,
   testGoogleDriveDownload,
+  testGoogleFormCVUpload,
   updateJob,
   updateJobStatus,
   getAllJobs,

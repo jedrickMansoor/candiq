@@ -47,7 +47,7 @@ async function getJobGoogleFormResponses(req, res, next) {
 
 async function testGoogleDriveDownload(req, res, next) {
   try {
-    const { fileId } = req.body || {};
+    const { fileId, fileName } = req.body || {};
 
     if (!fileId) {
       return res.status(400).json({
@@ -58,11 +58,12 @@ async function testGoogleDriveDownload(req, res, next) {
     const result = await jobService.testGoogleDriveDownload(
       req.params.id,
       fileId,
-      req.user.id
+      req.user.id,
+      fileName
     );
 
     res.status(200).json({
-      message: 'Google Drive file downloaded successfully',
+      message: 'Google Drive file downloaded and uploaded to Cloudinary successfully',
       file: result,
     });
   } catch (error) {
