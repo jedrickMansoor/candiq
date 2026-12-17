@@ -24,6 +24,38 @@ function updateById(id, changes) {
   );
 }
 
+function updateGoogleFormSyncHistory(jobId, result) {
+  const totalResponses = result?.totalResponses ?? 0;
+  const imported = result?.imported ?? 0;
+  const skipped = result?.skipped ?? 0;
+  const failed = result?.failed ?? 0;
+
+  let lastSyncStatus = 'success';
+
+  if (failed > 0 && imported === 0) {
+    lastSyncStatus = 'failed';
+  } else if (failed > 0) {
+    lastSyncStatus = 'partial';
+  }
+
+  return Job.findByIdAndUpdate(
+    jobId,
+    {
+      $set: {
+        'googleForm.lastSyncedAt': new Date(),
+        'googleForm.lastSyncStatus': lastSyncStatus,
+        'googleForm.lastSyncSummary': {
+          totalResponses,
+          imported,
+          skipped,
+          failed,
+        },
+      },
+    },
+    { returnDocument: 'after', runValidators: true }
+  );
+}
+
 function findAll({ skip, limit, createdAtRange, createdBy }) {
   const filter = {
     ...(createdAtRange ? { createdAt: createdAtRange } : {}),
@@ -64,6 +96,7 @@ function deleteById(id, session) {
 export {
   create,
   updateById,
+  updateGoogleFormSyncHistory,
   findAll,
   countAll,
   findIdsByCreator,

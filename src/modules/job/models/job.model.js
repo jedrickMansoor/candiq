@@ -111,6 +111,36 @@ const jobSchema = new mongoose.Schema(
         default: null,
       },
 
+      lastSyncedAt: {
+        type: Date,
+        default: null,
+      },
+
+      lastSyncStatus: {
+        type: String,
+        enum: ['success', 'partial', 'failed'],
+        default: null,
+      },
+
+      lastSyncSummary: {
+        totalResponses: {
+          type: Number,
+          default: 0,
+        },
+        imported: {
+          type: Number,
+          default: 0,
+        },
+        skipped: {
+          type: Number,
+          default: 0,
+        },
+        failed: {
+          type: Number,
+          default: 0,
+        },
+      },
+
       applicantFieldMappings: {
         name: {
           type: String,

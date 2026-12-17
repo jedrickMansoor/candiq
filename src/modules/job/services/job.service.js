@@ -171,10 +171,17 @@ async function syncJobGoogleFormApplicants(jobId, userId) {
   }
 
   // 5. Synchronize responses and create applicants.
-  return syncGoogleFormApplicants({
+  const result = await syncGoogleFormApplicants({
     job,
     userId,
   });
+
+  await jobRepository.updateGoogleFormSyncHistory(
+    job._id,
+    result
+  );
+
+  return result;
 }
 
 async function testGoogleFormCVUpload({
