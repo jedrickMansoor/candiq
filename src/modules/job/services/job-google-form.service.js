@@ -64,6 +64,12 @@ export async function generateJobGoogleForm(jobId, userId) {
       questions,
     });
 
+    console.log("GOOGLE FORM DATA:", {
+      formId: formData.formId,
+      applicantFieldMappings: formData.applicantFieldMappings,
+      questionMappings: formData.questionMappings,
+    });
+
     googleForm = {
       formId: formData.formId,
       formUrl: formData.formUrl,
@@ -78,6 +84,11 @@ export async function generateJobGoogleForm(jobId, userId) {
     const savedJob = await jobRepository.updateById(jobId, {
       googleForm,
     });
+
+    console.log(
+      "SAVED GOOGLE FORM:",
+      savedJob?.googleForm?.applicantFieldMappings
+    );
 
     if (!savedJob) {
       throw createError(
