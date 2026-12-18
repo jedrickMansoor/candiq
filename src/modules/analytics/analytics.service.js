@@ -123,7 +123,137 @@ function getBucketKeys(dateRange, start, end) {
   return keys;
 }
 
-async function getAnalytics(dateRange) {
+async function getHrAnalytics(dateRange, user) {
+  const { current, previous } = getRange(dateRange);
+  const todayStart = new Date(
+    Date.UTC(
+      current.end.getUTCFullYear(),
+      current.end.getUTCMonth(),
+      current.end.getUTCDate()
+    )
+  );
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
+
+  const jobIds = await Job.find({ createdBy: user.id }).select('_id').lean()
+    .then((jobs) => jobs.map(({ _id }) => _id));
+  const applicantJobFilter = { job: { $in: jobIds } };
+  const interviewJobFilter = { jobId: { $in: jobIds } };
+  const currentDateFilter = {
+    createdAt: { $gte: current.start, $lte: current.end },
+  };
+  const previousDateFilter = {
+    createdAt: { $gte: previous.start, $lte: previous.end },
+  };
+
+  const [
+    totalJobs,
+    previousJobs,
+    draftJobCount,
+    totalApplicants,
+    previousApplicants,
+    totalInterviews,
+    previousInterviews,
+    todayInterviewsCount,
+    [applicantStats],
+  ] = await Promise.all([
+    Job.countDocuments({ ...currentDateFilter, createdBy: user.id }),
+    Job.countDocuments({ ...previousDateFilter, createdBy: user.id }),
+    Job.countDocuments({
+      ...currentDateFilter,
+      createdBy: user.id,
+      status: 'draft',
+    }),
+    Applicant.countDocuments({ ...currentDateFilter, ...applicantJobFilter }),
+    Applicant.countDocuments({ ...previousDateFilter, ...applicantJobFilter }),
+    Interview.countDocuments({ ...currentDateFilter, ...interviewJobFilter }),
+    Interview.countDocuments({ ...previousDateFilter, ...interviewJobFilter }),
+    Interview.countDocuments({
+      ...interviewJobFilter,
+      'interview.scheduledAt': { $gte: todayStart, $lt: tomorrowStart },
+    }),
+    Applicant.aggregate([
+      { $match: { ...currentDateFilter, ...applicantJobFilter } },
+      {
+        $facet: {
+          overview: [
+            {
+              $group: {
+                _id: getBucketExpression(dateRange),
+                count: { $sum: 1 },
+              },
+            },
+          ],
+          statuses: [
+            {
+              $group: {
+                _id: '$status',
+                count: { $sum: 1 },
+              },
+            },
+          ],
+          total: [{ $count: 'count' }],
+        },
+      },
+    ]),
+  ]);
+
+  const overviewByBucket = new Map(
+    (applicantStats?.overview ?? []).map(({ _id, count }) => [
+      String(_id),
+      count,
+    ])
+  );
+  const applicantOverview = Object.fromEntries(
+    getBucketKeys(dateRange, current.start, current.end).map((key) => [
+      formatBucketLabel(dateRange, key),
+      overviewByBucket.get(key) ?? 0,
+    ])
+  );
+
+  const statusCounts = new Map(
+    (applicantStats?.statuses ?? []).map(({ _id, count }) => [_id, count])
+  );
+  const applicantStatusReview = Object.fromEntries(
+    applicantStatuses.map((status) => [
+      status,
+      totalApplicants
+        ? Number(((statusCounts.get(status) ?? 0) * 100 / totalApplicants).toFixed(2))
+        : 0,
+    ])
+  );
+
+  const calculatePercentage = (currentValue, previousValue) => {
+    if (previousValue === 0) {
+      return 0;
+    }
+
+    return Number(
+      (((currentValue - previousValue) / previousValue) * 100).toFixed(1)
+    );
+  };
+
+  const withIncrease = (value, previousValue) => ({
+    value,
+    increase: calculatePercentage(value, previousValue),
+  });
+
+  return {
+    totalJobs: withIncrease(totalJobs, previousJobs),
+    draftJobCount,
+    totalApplicants: withIncrease(totalApplicants, previousApplicants),
+    totalInterviews: withIncrease(totalInterviews, previousInterviews),
+    todayInterviewsCount,
+    applicantOverview,
+    applicantStatusReview,
+  };
+}
+
+async function getAnalytics(dateRange, user) {
+  if (user?.role === 'hr') {
+    return getHrAnalytics(dateRange, user);
+  }
+
   const { current, previous } = getRange(dateRange);
   const todayStart = new Date(
     Date.UTC(
