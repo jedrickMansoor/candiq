@@ -12,8 +12,8 @@ import {
 
 const router = express.Router();
 
-// Both middleware and service check admin/hr role as requested
-router.post("/", authenticate, isAdminAndHr, validate(createActivitySchema), createActivity);
+// Everyone (authenticated) can create activity; only admin/HR can fetch/delete
+router.post("/", authenticate, validate(createActivitySchema), createActivity);
 router.get("/", authenticate, isAdminAndHr, validate(getActivitiesQuerySchema, "query"), getAllActivities);
 router.delete("/", authenticate, isAdminAndHr, deleteAllActivities);
 router.delete("/:id", authenticate, isAdminAndHr, deleteActivityById);

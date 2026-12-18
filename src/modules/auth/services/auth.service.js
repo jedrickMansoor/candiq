@@ -141,20 +141,6 @@ async function register({
     }),
   });
 
-  // Activity: only for new user registered with "user" role
-  if (user.role === 'user') {
-    try {
-      const actorName = fullName?.trim() || user.email;
-      await activityService.logActivity({
-        actorUserId: user._id,
-        source: { type: 'user', action: 'new', id: user._id },
-        message: `${actorName} has registered as a new user`,
-      });
-    } catch (error) {
-      console.error('Activity log (user register) failed:', error.message);
-    }
-  }
-
   return { user, tokens: generateTokenPair(user) };
 }
 

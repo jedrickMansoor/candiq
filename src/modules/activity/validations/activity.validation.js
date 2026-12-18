@@ -2,7 +2,7 @@
 
 const objectIdSchema = z.string().regex(/^[\da-f]{24}$/i, "Invalid ID");
 
-const sourceTypeSchema = z.enum(["job", "applicant", "interview", "user"]);
+const sourceTypeSchema = z.enum(["job", "applicant", "interview"]);
 const actionSchema = z.enum([
   "created",
   "modified",

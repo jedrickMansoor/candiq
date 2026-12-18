@@ -16,7 +16,6 @@ const activitySchema = new mongoose.Schema(
           "job",
           "applicant",
           "interview",
-          "user",
         ],
         required: true,
       },

@@ -74,9 +74,12 @@ async function logActivity({ actorUserId, source, message }) {
   return activityObj;
 }
 
-// API-facing create: enforces admin/hr role (middleware also checks).
+// API-facing create: any authenticated user can create an activity.
 async function createActivity(actorUserId, payload) {
-  await assertAdminOrHr(actorUserId);
+  validateObjectId(actorUserId, "user ID");
+  const actor = await userRepository.findById(actorUserId);
+  if (!actor) throw createError("User not found", 404);
+
   return logActivity({
     actorUserId,
     source: payload.source,
