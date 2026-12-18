@@ -18,9 +18,9 @@ export async function connectGoogleAccount(req, res, next) {
   try {
     const userId = req.user?.id;
 
-    if (req.user?.role !== "hr") {
+    if (req.user?.role !== "hr" && req.user?.role !== "admin") {
       throw createError(
-        "Only HR employees can connect Google accounts",
+        "Only admins and HR employees can connect Google accounts",
         403
       );
     }
@@ -64,8 +64,11 @@ export async function googleIntegrationCallback(req, res, next) {
 
 export async function getGoogleAccountStatus(req, res, next) {
   try {
-    if (req.user.role !== "hr") {
-      throw createError("Only HR employees can access this resource", 403);
+    if (req.user.role !== "hr" && req.user.role !== "admin") {
+      throw createError(
+        "Only admins and HR employees can access this resource",
+        403
+      );
     }
 
     const account = await findGoogleAccountByUserId(req.user.id);
