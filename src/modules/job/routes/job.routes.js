@@ -18,6 +18,7 @@ import {
   updateJobStatus,
   getAllJobs,
   getJobStats,
+  getJobStatusCounts,
   getJobById,
   deleteJob,
 } from "../controllers/job.controller.js";
@@ -41,6 +42,12 @@ router.get(
   getAllJobs,
 );
 router.get("/stats", authenticate, isAdminAndHr, getJobStats);
+router.get(
+  "/status-counts",
+  authenticate,
+  isAdminAndHr,
+  getJobStatusCounts,
+);
 router.get("/:id", getJobById);
 router.post(
   "/",

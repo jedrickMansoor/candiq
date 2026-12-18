@@ -106,6 +106,9 @@ const updateJobSchema = z
 const paginationSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(8),
+  status: z.enum(['draft', 'published', 'closed']).optional(),
+  search: z.string().trim().min(1).optional(),
+  sort: z.enum(['createdAt', 'name']).default('createdAt'),
   ...dateRangeQueryFields,
 }).refine(isValidDateRange, {
   path: ['max_date'],

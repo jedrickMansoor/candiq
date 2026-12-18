@@ -132,6 +132,15 @@ async function getJobStats(req, res, next) {
   }
 }
 
+async function getJobStatusCounts(req, res, next) {
+  try {
+    const statusCounts = await jobService.getJobStatusCounts();
+    res.json(statusCounts);
+  } catch (error) {
+    next(error);
+  }
+}
+
 async function getJobById(req, res, next) {
   try {
     const job = await jobService.getJobById(req.params.id);
@@ -163,6 +172,7 @@ export {
   updateJobStatus,
   getAllJobs,
   getJobStats,
+  getJobStatusCounts,
   getJobById,
   deleteJob,
 };

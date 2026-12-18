@@ -335,7 +335,10 @@ async function updateJobStatus(id, status, actorUserId) {
   return job;
 }
 
-async function getAllJobs({ page, limit, min_date, max_date }, user) {
+async function getAllJobs(
+  { page, limit, min_date, max_date, status, search, sort },
+  user
+) {
   const skip = (page - 1) * limit;
   const createdAtRange =
     min_date || max_date
@@ -343,8 +346,16 @@ async function getAllJobs({ page, limit, min_date, max_date }, user) {
       : undefined;
   const createdBy = user?.role === 'hr' ? user.id : undefined;
   const [jobs, total] = await Promise.all([
-    jobRepository.findAll({ skip, limit, createdAtRange, createdBy }),
-    jobRepository.countAll(createdAtRange, createdBy),
+    jobRepository.findAll({
+      skip,
+      limit,
+      createdAtRange,
+      createdBy,
+      status,
+      search,
+      sort,
+    }),
+    jobRepository.countAll({ createdAtRange, createdBy, status, search }),
   ]);
   const questions = jobs.length
     ? await jobQuestionRepository.findByJobIds(jobs.map((job) => job._id))
@@ -382,6 +393,16 @@ async function getJobStats() {
     ]);
 
   return { totalJobs, publishedJobs, closedJobs, total_applicants };
+}
+
+async function getJobStatusCounts() {
+  const statusCounts = await jobRepository.countByStatuses();
+  return Object.fromEntries(
+    ['draft', 'published', 'closed'].map((status) => [
+      status,
+      statusCounts.get(status) ?? 0,
+    ])
+  );
 }
 
 async function getJobById(id) {
@@ -446,6 +467,7 @@ export {
   updateJobStatus,
   getAllJobs,
   getJobStats,
+  getJobStatusCounts,
   getJobById,
   deleteJob,
 };

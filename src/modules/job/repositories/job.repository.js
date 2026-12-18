@@ -56,24 +56,44 @@ function updateGoogleFormSyncHistory(jobId, result) {
   );
 }
 
-function findAll({ skip, limit, createdAtRange, createdBy }) {
-  const filter = {
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function createFilter({ createdAtRange, createdBy, status, search }) {
+  return {
     ...(createdAtRange ? { createdAt: createdAtRange } : {}),
     ...(createdBy ? { createdBy } : {}),
+    ...(status ? { status } : {}),
+    ...(search
+      ? { title: { $regex: escapeRegex(search), $options: 'i' } }
+      : {}),
   };
+}
+
+function findAll({
+  skip,
+  limit,
+  createdAtRange,
+  createdBy,
+  status,
+  search,
+  sort,
+}) {
+  const filter = createFilter({ createdAtRange, createdBy, status, search });
+  const sortOptions = sort === 'name' ? { title: 1 } : { createdAt: -1 };
 
   return Job.find(filter)
-    .sort({ createdAt: -1 })
+    .sort(sortOptions)
     .skip(skip)
     .limit(limit)
     .lean();
 }
 
-function countAll(createdAtRange, createdBy) {
-  return Job.countDocuments({
-    ...(createdAtRange ? { createdAt: createdAtRange } : {}),
-    ...(createdBy ? { createdBy } : {}),
-  });
+function countAll({ createdAtRange, createdBy, status, search } = {}) {
+  return Job.countDocuments(
+    createFilter({ createdAtRange, createdBy, status, search })
+  );
 }
 
 function findIdsByCreator(createdBy) {
@@ -83,6 +103,14 @@ function findIdsByCreator(createdBy) {
 
 function countByStatus(status) {
   return Job.countDocuments({ status });
+}
+
+async function countByStatuses() {
+  const counts = await Job.aggregate([
+    { $group: { _id: '$status', count: { $sum: 1 } } },
+  ]);
+
+  return new Map(counts.map(({ _id, count }) => [_id, count]));
 }
 
 function findById(id) {
@@ -101,6 +129,7 @@ export {
   countAll,
   findIdsByCreator,
   countByStatus,
+  countByStatuses,
   findById,
   deleteById,
 };
