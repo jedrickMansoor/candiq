@@ -196,12 +196,14 @@ async function syncJobGoogleFormApplicants(jobId, userId) {
   );
 
   try {
-    const actorName = await activityService.getActorName(userId);
-    await activityService.logActivity({
-      actorUserId: userId,
-      source: { type: 'applicant', action: 'sync', id: job._id },
-      message: `${actorName} has synced applicants for job "${job.title}" (${result.imported} imported, ${result.skipped} skipped, ${result.failed} failed)`,
-    });
+    if ((result?.imported || 0) > 0) {
+      const actorName = await activityService.getActorName(userId);
+      await activityService.logActivity({
+        actorUserId: userId,
+        source: { type: 'applicant', action: 'sync', id: job._id },
+        message: `${actorName} has synced applicants for job "${job.title}" (${result.imported} imported, ${result.skipped} skipped, ${result.failed} failed)`,
+      });
+    }
   } catch (error) {
     console.error('Activity log (applicant sync) failed:', error.message);
   }
