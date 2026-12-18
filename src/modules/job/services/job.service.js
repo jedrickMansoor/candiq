@@ -13,6 +13,7 @@ import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/up
 import {
   syncGoogleFormApplicants,
 } from '../../applicant/services/applicant.service.js';
+import * as activityService from '../../activity/services/activity.service.js';
 
 function validateJobId(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -31,11 +32,24 @@ function invalidRequest(message) {
 async function createJob(jobData, userId) {
   const summary = await generateJobSummary(jobData);
 
-  return jobRepository.create({
+  const job = await jobRepository.create({
     ...jobData,
     summary,
     createdBy: userId,
   });
+
+  try {
+    const actorName = await activityService.getActorName(userId);
+    await activityService.logActivity({
+      actorUserId: userId,
+      source: { type: 'job', action: 'created', id: job._id },
+      message: `${actorName} has created job "${job.title}"`,
+    });
+  } catch (error) {
+    console.error('Activity log (job create) failed:', error.message);
+  }
+
+  return job;
 }
 
 async function createJobGoogleForm(jobId, userId) {
@@ -181,6 +195,17 @@ async function syncJobGoogleFormApplicants(jobId, userId) {
     result
   );
 
+  try {
+    const actorName = await activityService.getActorName(userId);
+    await activityService.logActivity({
+      actorUserId: userId,
+      source: { type: 'applicant', action: 'sync', id: job._id },
+      message: `${actorName} has synced applicants for job "${job.title}" (${result.imported} imported, ${result.skipped} skipped, ${result.failed} failed)`,
+    });
+  } catch (error) {
+    console.error('Activity log (applicant sync) failed:', error.message);
+  }
+
   return result;
 }
 
@@ -250,7 +275,7 @@ async function validateStatusTransition(id, nextStatus) {
   }
 }
 
-async function updateJob(id, changes) {
+async function updateJob(id, changes, actorUserId) {
   validateJobId(id);
 
   if (changes.status) {
@@ -264,10 +289,24 @@ async function updateJob(id, changes) {
     throw error;
   }
 
+  if (actorUserId) {
+    try {
+      const actorName = await activityService.getActorName(actorUserId);
+      const action = changes.status ? 'modified' : 'modified';
+      await activityService.logActivity({
+        actorUserId,
+        source: { type: 'job', action, id: job._id },
+        message: `${actorName} has modified job "${job.title}"`,
+      });
+    } catch (error) {
+      console.error('Activity log (job update) failed:', error.message);
+    }
+  }
+
   return job;
 }
 
-async function updateJobStatus(id, status) {
+async function updateJobStatus(id, status, actorUserId) {
   validateJobId(id);
   await validateStatusTransition(id, status);
 
@@ -276,6 +315,19 @@ async function updateJobStatus(id, status) {
     const error = new Error('Job not found');
     error.statusCode = 404;
     throw error;
+  }
+
+  if (actorUserId) {
+    try {
+      const actorName = await activityService.getActorName(actorUserId);
+      await activityService.logActivity({
+        actorUserId,
+        source: { type: 'job', action: 'modified', id: job._id },
+        message: `${actorName} has changed job "${job.title}" status to ${status}`,
+      });
+    } catch (error) {
+      console.error('Activity log (job status update) failed:', error.message);
+    }
   }
 
   return job;
@@ -344,7 +396,7 @@ async function getJobById(id) {
   return { ...job, questions };
 }
 
-async function deleteJob(id) {
+async function deleteJob(id, actorUserId) {
   validateJobId(id);
 
   const session = await mongoose.startSession();
@@ -363,6 +415,19 @@ async function deleteJob(id) {
     });
   } finally {
     await session.endSession();
+  }
+
+  if (actorUserId && job) {
+    try {
+      const actorName = await activityService.getActorName(actorUserId);
+      await activityService.logActivity({
+        actorUserId,
+        source: { type: 'job', action: 'deleted', id: job._id },
+        message: `${actorName} has deleted job "${job.title}"`,
+      });
+    } catch (error) {
+      console.error('Activity log (job delete) failed:', error.message);
+    }
   }
 
   return job;

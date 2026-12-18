@@ -1,4 +1,4 @@
-import * as jobService from '../services/job.service.js';
+﻿import * as jobService from '../services/job.service.js';
 import { generateJobGoogleForm } from '../services/job-google-form.service.js';
 
 async function createJob(req, res, next) {
@@ -91,7 +91,7 @@ async function testGoogleDriveDownload(req, res, next) {
 
 async function updateJob(req, res, next) {
   try {
-    const job = await jobService.updateJob(req.params.id, req.body);
+    const job = await jobService.updateJob(req.params.id, req.body, req.user.id);
     res.json({
       message: 'Job updated successfully',
       job,
@@ -104,7 +104,7 @@ async function updateJob(req, res, next) {
 async function updateJobStatus(req, res, next) {
   try {
     const { status } = req.body;
-    const job = await jobService.updateJobStatus(req.params.id, status);
+    const job = await jobService.updateJobStatus(req.params.id, status, req.user.id);
     res.json({
       message: 'Job status updated successfully',
       job,
@@ -143,7 +143,7 @@ async function getJobById(req, res, next) {
 
 async function deleteJob(req, res, next) {
   try {
-    const job = await jobService.deleteJob(req.params.id);
+    const job = await jobService.deleteJob(req.params.id, req.user.id);
     res.json({
       message: 'Job deleted successfully',
       job,
@@ -166,3 +166,4 @@ export {
   getJobById,
   deleteJob,
 };
+

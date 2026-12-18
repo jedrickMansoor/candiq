@@ -12,6 +12,7 @@ import {
   downloadGoogleDriveFile,
 } from '../../google/services/googleForms.service.js';
 import cloudinary from '../../../config/cloudinary.js';
+import * as activityService from '../../activity/services/activity.service.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -548,6 +549,18 @@ async function updateApplicantStatus(id, status, reviewerId) {
       subject: 'Your application has been shortlisted',
       html: shortlistedEmailTemplate({ applicantName }),
     });
+  }
+
+  try {
+    const actorName = await activityService.getActorName(reviewerId);
+    const applicantName = updatedApplicant.applicantName?.trim() || 'Applicant';
+    await activityService.logActivity({
+      actorUserId: reviewerId,
+      source: { type: 'applicant', action: 'modified', id: updatedApplicant._id },
+      message: `${actorName} has changed applicant ${applicantName} status to ${status}`,
+    });
+  } catch (error) {
+    console.error('Activity log (applicant status change) failed:', error.message);
   }
 
   return updatedApplicant;

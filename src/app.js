@@ -9,6 +9,7 @@ import interviewRoutes from './modules/interview/routes/interview.routes.js';
 import analyticsRoutes from './modules/analytics/analytics.routes.js';
 import employmentRoutes from './modules/employement/routes/employment.routes.js';
 import notificationRoutes from './modules/notification/routes/notification.routes.js';
+import activityRoutes from './modules/activity/routes/activity.routes.js';
 import zoomRoutes from './modules/zoom/routes/zoom.routes.js';
 import googleRoutes from './modules/google/routes/google.routes.js';
 
@@ -34,6 +35,7 @@ app.use('/api/interviews', interviewRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/employement', employmentRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/activities', activityRoutes);
 app.use('/api/zoom', zoomRoutes);
 app.use('/api/google', googleRoutes);
 

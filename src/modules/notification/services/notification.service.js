@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+﻿import mongoose from "mongoose";
 import * as notificationRepository from "../repositories/notification.repository.js";
 import * as userService from "../../users/services/user.service.js";
 import { EmitToUser, isUserOnline } from "../../../socket/index.js";
@@ -51,37 +51,35 @@ async function notifyAdminsAndHr(notificationData) {
     userService.fetchAllHrId(),
   ]);
   const notifications = [];
+  const targetUserIds = [...new Set([...adminIds, ...hrIds])];
 
-  for (const adminId of adminIds) {
-    const notification = await createNotification(notificationData.sender, {
-      ...notificationData,
-      user: adminId,
-      senderType: "user",
-    });
-    notifications.push(notification);
-    EmitToUser(notification, "new:notification", adminId);
-  }
+  for (const targetUserId of targetUserIds) {
+    const senderProfile = await userService.getSenderWithProfile(notificationData.sender);
 
-  for (const hrId of hrIds) {
-    if (isUserOnline(hrId)) {
-      const notification = {
-        ...notificationData,
-        user: hrId,
-        sender: await userService.getSenderWithProfile(notificationData.sender),
-        senderType: "user",
-        seen: false,
-        readAt: null,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      };
-      EmitToUser(notification, "new:notification", hrId);
+    if (isUserOnline(targetUserId)) {
+      // User is online: emit socket only, do not create notification in DB
+      EmitToUser(
+        {
+          ...notificationData,
+          user: targetUserId,
+          sender: senderProfile,
+          senderType: "user",
+          seen: false,
+          readAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        "new:notification",
+        targetUserId
+      );
       continue;
     }
 
+    // User is offline: create notification in DB
     notifications.push(
       await createNotification(notificationData.sender, {
         ...notificationData,
-        user: hrId,
+        user: targetUserId,
         senderType: "user",
       })
     );

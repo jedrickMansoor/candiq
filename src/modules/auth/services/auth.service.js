@@ -29,6 +29,7 @@ import {
   passwordResetEmailTemplate,
   welcomeEmailTemplate,
 } from '../../../templates/emails/index.js';
+import * as activityService from '../../activity/services/activity.service.js';
 
 function getAuthDocumentData(document) {
   return document?.toObject?.() ?? (document || {});
@@ -139,6 +140,20 @@ async function register({
       userName: fullName.trim() || user.email,
     }),
   });
+
+  // Activity: only for new user registered with "user" role
+  if (user.role === 'user') {
+    try {
+      const actorName = fullName?.trim() || user.email;
+      await activityService.logActivity({
+        actorUserId: user._id,
+        source: { type: 'user', action: 'new', id: user._id },
+        message: `${actorName} has registered as a new user`,
+      });
+    } catch (error) {
+      console.error('Activity log (user register) failed:', error.message);
+    }
+  }
 
   return { user, tokens: generateTokenPair(user) };
 }
