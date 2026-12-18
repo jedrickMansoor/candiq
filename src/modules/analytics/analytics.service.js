@@ -125,6 +125,16 @@ function getBucketKeys(dateRange, start, end) {
 
 async function getAnalytics(dateRange) {
   const { current, previous } = getRange(dateRange);
+  const todayStart = new Date(
+    Date.UTC(
+      current.end.getUTCFullYear(),
+      current.end.getUTCMonth(),
+      current.end.getUTCDate()
+    )
+  );
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setUTCDate(tomorrowStart.getUTCDate() + 1);
+
   const currentDateFilter = {
     createdAt: { $gte: current.start, $lte: current.end },
   };
@@ -135,8 +145,10 @@ async function getAnalytics(dateRange) {
   const [
     totalJobs,
     previousJobs,
+    draftJobCount,
     totalInterviews,
     previousInterviews,
+    todayInterviewsCount,
     totalHrEmployees,
     previousHrEmployees,
     [applicantStats],
@@ -144,8 +156,12 @@ async function getAnalytics(dateRange) {
   ] = await Promise.all([
       Job.countDocuments(currentDateFilter),
       Job.countDocuments(previousDateFilter),
+      Job.countDocuments({ ...currentDateFilter, status: 'draft' }),
       Interview.countDocuments(currentDateFilter),
       Interview.countDocuments(previousDateFilter),
+      Interview.countDocuments({
+        'interview.scheduledAt': { $gte: todayStart, $lt: tomorrowStart },
+      }),
       User.countDocuments({ ...currentDateFilter, role: 'hr' }),
       User.countDocuments({ ...previousDateFilter, role: 'hr' }),
       Applicant.aggregate([
@@ -218,8 +234,10 @@ async function getAnalytics(dateRange) {
 
   return {
     totalJobs: withIncrease(totalJobs, previousJobs),
+    draftJobCount,
     totalApplicants: withIncrease(totalApplicants, previousApplicants),
     totalInterviews: withIncrease(totalInterviews, previousInterviews),
+    todayInterviewsCount,
     totalHrEmployees: withIncrease(totalHrEmployees, previousHrEmployees),
     applicantOverview,
     applicantStatusReview,
