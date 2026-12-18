@@ -9,6 +9,13 @@ const otpSchema = new mongoose.Schema(
       trim: true,
       index: true,
     },
+    verificationId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+      trim: true,
+    },
     code: {
       type: String,
       required: true,

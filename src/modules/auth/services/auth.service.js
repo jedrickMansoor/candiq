@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import mongoose from 'mongoose';
-import { randomBytes, randomInt } from 'node:crypto';
+import { randomBytes, randomInt, randomUUID } from 'node:crypto';
 import {
   verifyRefreshToken,
 } from '../../../utils/jwt/jwt.utils.js';
@@ -17,7 +17,7 @@ import {
   findUserByIdWithPassword,
   findProfileByUserId,
   findEmploymentByUserId,
-  findLatestOtpByEmail,
+  findOtpByVerificationId,
   createOtp,
   markOtpUsed,
   setUserCanChangePasswordByEmail,
@@ -288,11 +288,13 @@ async function forgotPassword({ email, authenticatedAndForgot = false }) {
   }
 
   const code = String(randomInt(0, 1000000)).padStart(6, '0');
+  const verificationId = randomUUID();
   const durationMinutes = 10;
   const expiresAt = new Date(Date.now() + durationMinutes * 60 * 1000);
 
   await createOtp({
     email: normalizedEmail,
+    verificationId,
     code,
     duration: durationMinutes,
     expiresAt,
@@ -306,39 +308,39 @@ async function forgotPassword({ email, authenticatedAndForgot = false }) {
 
   return {
     message: 'OTP sent to your email',
+    verificationId,
   };
 }
 
-async function verifyForgotPasswordOtp({ email, code }) {
-  const normalizedEmail = email.trim().toLowerCase();
-  const otp = await findLatestOtpByEmail(normalizedEmail);
+async function verifyForgotPasswordOtp({ verificationId, otp }) {
+  const otpRecord = await findOtpByVerificationId(verificationId.trim());
 
-  if (!otp || otp.usedAt) {
+  if (!otpRecord || otpRecord.usedAt) {
     const error = new Error('OTP is invalid or not found');
     error.statusCode = 400;
     throw error;
   }
 
-  if (otp.expiresAt.getTime() < Date.now()) {
+  if (otpRecord.expiresAt.getTime() < Date.now()) {
     const error = new Error('OTP has expired');
     error.statusCode = 400;
     throw error;
   }
 
-  if (otp.code !== code.trim()) {
+  if (otpRecord.code !== otp.trim()) {
     const error = new Error('OTP code is incorrect');
     error.statusCode = 400;
     throw error;
   }
 
-  const user = await setUserCanChangePasswordByEmail(normalizedEmail, true);
+  const user = await setUserCanChangePasswordByEmail(otpRecord.email, true);
   if (!user) {
     const error = new Error('User not found');
     error.statusCode = 404;
     throw error;
   }
 
-  await markOtpUsed(otp._id);
+  await markOtpUsed(otpRecord._id);
 
   return { verified: true };
 }

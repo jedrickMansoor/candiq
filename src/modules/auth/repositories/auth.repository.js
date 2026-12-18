@@ -36,8 +36,12 @@ async function findLatestOtpByEmail(email) {
   return Otp.findOne({ email, usedAt: null }).sort({ createdAt: -1 });
 }
 
-async function createOtp({ email, code, duration, expiresAt }) {
-  return Otp.create({ email, code, duration, expiresAt });
+async function findOtpByVerificationId(verificationId) {
+  return Otp.findOne({ verificationId, usedAt: null });
+}
+
+async function createOtp({ email, verificationId, code, duration, expiresAt }) {
+  return Otp.create({ email, verificationId, code, duration, expiresAt });
 }
 
 async function markOtpUsed(otpId) {
@@ -112,6 +116,7 @@ export {
   findProfileByUserId,
   findEmploymentByUserId,
   findLatestOtpByEmail,
+  findOtpByVerificationId,
   createOtp,
   markOtpUsed,
   setUserCanChangePasswordByEmail,

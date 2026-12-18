@@ -50,8 +50,8 @@ const forgotPasswordSchema = z
 
 const verifyOtpSchema = z
   .object({
-    email: z.string().trim().email(),
-    code: z.string().trim().length(6),
+    verificationId: z.string().trim().min(1),
+    otp: z.string().trim().length(6),
   })
   .strict();
 
