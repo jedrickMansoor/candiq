@@ -113,8 +113,9 @@ async function countAll({
   return Interview.countDocuments(filter);
 }
 
-function countScheduledBetween(startDate, endDate) {
+function countScheduledBetween(startDate, endDate, jobIds) {
   return Interview.countDocuments({
+    ...(jobIds ? { jobId: { $in: jobIds } } : {}),
     status: 'scheduled',
     'interview.scheduledAt': {
       $gte: startDate,

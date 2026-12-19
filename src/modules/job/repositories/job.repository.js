@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import Job from '../models/job.model.js';
 
 function create(jobData) {
@@ -105,8 +106,11 @@ function countByStatus(status) {
   return Job.countDocuments({ status });
 }
 
-async function countByStatuses() {
+async function countByStatuses(createdBy) {
   const counts = await Job.aggregate([
+    ...(createdBy
+      ? [{ $match: { createdBy: new mongoose.Types.ObjectId(createdBy) } }]
+      : []),
     { $group: { _id: '$status', count: { $sum: 1 } } },
   ]);
 

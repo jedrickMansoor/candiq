@@ -395,8 +395,9 @@ async function getJobStats() {
   return { totalJobs, publishedJobs, closedJobs, total_applicants };
 }
 
-async function getJobStatusCounts() {
-  const statusCounts = await jobRepository.countByStatuses();
+async function getJobStatusCounts(user) {
+  const createdBy = user?.role === 'hr' ? user.id : undefined;
+  const statusCounts = await jobRepository.countByStatuses(createdBy);
   return Object.fromEntries(
     ['draft', 'published', 'closed'].map((status) => [
       status,

@@ -235,14 +235,22 @@ async function getAllInterviews({
   };
 }
 
-async function getInterviewScheduleCounts() {
+async function getInterviewScheduleCounts(user) {
   const { todayStart, tomorrowStart, dayAfterTomorrowStart } =
     getCalendarDayBounds();
+  const jobIds = user?.role === 'hr'
+    ? await jobRepository.findIdsByCreator(user.id)
+    : undefined;
   const [today, tomorrow] = await Promise.all([
-    interviewRepository.countScheduledBetween(todayStart, tomorrowStart),
+    interviewRepository.countScheduledBetween(
+      todayStart,
+      tomorrowStart,
+      jobIds
+    ),
     interviewRepository.countScheduledBetween(
       tomorrowStart,
-      dayAfterTomorrowStart
+      dayAfterTomorrowStart,
+      jobIds
     ),
   ]);
 

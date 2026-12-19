@@ -29,7 +29,7 @@ async function getAllInterviews(req, res, next) {
 
 async function getInterviewScheduleCounts(req, res, next) {
   try {
-    const counts = await interviewService.getInterviewScheduleCounts();
+    const counts = await interviewService.getInterviewScheduleCounts(req.user);
     res.json(counts);
   } catch (error) {
     next(error);

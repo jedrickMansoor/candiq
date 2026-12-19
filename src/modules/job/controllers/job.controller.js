@@ -134,7 +134,7 @@ async function getJobStats(req, res, next) {
 
 async function getJobStatusCounts(req, res, next) {
   try {
-    const statusCounts = await jobService.getJobStatusCounts();
+    const statusCounts = await jobService.getJobStatusCounts(req.user);
     res.json(statusCounts);
   } catch (error) {
     next(error);
