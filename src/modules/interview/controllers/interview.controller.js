@@ -18,7 +18,8 @@ async function createInterview(req, res, next) {
 async function getAllInterviews(req, res, next) {
   try {
     const result = await interviewService.getAllInterviews(
-      res.locals.validatedQuery
+      res.locals.validatedQuery,
+      req.user
     );
     res.json(result);
   } catch (error) {

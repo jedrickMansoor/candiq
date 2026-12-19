@@ -12,6 +12,7 @@ import {
   getCalendarDayBounds,
 } from '../../../utils/date-range.utils.js';
 import * as interviewRepository from '../repositories/interview.repository.js';
+import * as jobRepository from '../../job/repositories/job.repository.js';
 
 function invalidRequest(message) {
   const error = new Error(message);
@@ -194,8 +195,11 @@ async function getAllInterviews({
   previous,
   page,
   limit,
-}) {
+}, user) {
   const skip = (page - 1) * limit;
+  const jobIds = user?.role === 'hr'
+    ? await jobRepository.findIdsByCreator(user.id)
+    : undefined;
   const scheduledAtRange = createDateRangeFilterWithPrevious({
     min_date,
     max_date,
@@ -204,13 +208,20 @@ async function getAllInterviews({
   const [interviews, total] = await Promise.all([
     interviewRepository.findAll({
       jobId,
+      jobIds,
       status,
       search,
       scheduledAtRange,
       skip,
       limit,
     }),
-    interviewRepository.countAll({ jobId, status, search, scheduledAtRange }),
+    interviewRepository.countAll({
+      jobId,
+      jobIds,
+      status,
+      search,
+      scheduledAtRange,
+    }),
   ]);
 
   return {

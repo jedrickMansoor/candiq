@@ -13,6 +13,20 @@ const profileSchema = new mongoose.Schema(
       default: '',
       trim: true,
     },
+    gender: {
+      type: String,
+      enum: ['male', 'female', 'other'],
+      default: null,
+    },
+    birthday: {
+      type: Date,
+      default: null,
+    },
+    address: {
+      type: String,
+      default: '',
+      trim: true,
+    },
     profilePicture: {
       type: String,
       default: '',

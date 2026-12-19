@@ -34,14 +34,24 @@ function findPopulatedById(id) {
     .lean();
 }
 
-async function createFilter({ jobId, status, search, scheduledAtRange }) {
+async function createFilter({
+  jobId,
+  jobIds,
+  status,
+  search,
+  scheduledAtRange,
+}) {
   const filter = {
-    ...(jobId ? { jobId } : {}),
+    ...(jobIds ? { jobId: { $in: jobIds } } : jobId ? { jobId } : {}),
     ...(status ? { status } : {}),
     ...(scheduledAtRange
       ? { 'interview.scheduledAt': scheduledAtRange }
       : {}),
   };
+
+  if (jobId && jobIds) {
+    filter.$and = [{ jobId }];
+  }
 
   if (search) {
     const escapedSearch = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -61,6 +71,7 @@ async function createFilter({ jobId, status, search, scheduledAtRange }) {
 
 async function findAll({
   jobId,
+  jobIds,
   status,
   search,
   scheduledAtRange,
@@ -69,6 +80,7 @@ async function findAll({
 }) {
   const filter = await createFilter({
     jobId,
+    jobIds,
     status,
     search,
     scheduledAtRange,
@@ -84,9 +96,16 @@ async function findAll({
     .lean();
 }
 
-async function countAll({ jobId, status, search, scheduledAtRange }) {
+async function countAll({
+  jobId,
+  jobIds,
+  status,
+  search,
+  scheduledAtRange,
+}) {
   const filter = await createFilter({
     jobId,
+    jobIds,
     status,
     search,
     scheduledAtRange,
