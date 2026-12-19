@@ -12,9 +12,15 @@ const updateProfileSchema = z
       .strict()
       .optional(),
     fullName: z.string().trim().min(1).optional(),
-    gender: z.enum(['male', 'female', 'other']).optional(),
-    birthday: z.coerce.date().optional(),
-    address: z.string().trim().min(1).optional(),
+    gender: z
+      .union([z.enum(['male', 'female', 'other']), z.literal('')])
+      .transform((gender) => gender || null)
+      .optional(),
+    birthday: z
+      .union([z.coerce.date(), z.literal('')])
+      .transform((birthday) => birthday || null)
+      .optional(),
+    address: z.string().trim().optional(),
     summary: z.string().optional(),
   })
   .strict()
