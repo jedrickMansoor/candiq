@@ -45,7 +45,7 @@ async function acquireGoogleRefreshLock(userId) {
       },
     },
     {
-      new: true,
+      returnDocument: "after",
     }
   );
 
@@ -399,7 +399,7 @@ async function refreshGoogleAccessToken(userId) {
     const updatedAccount = await GoogleAccount.findOneAndUpdate(
       { userId, refreshLockId: lockId },
       { $set: update },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     if (!updatedAccount) {

@@ -62,7 +62,7 @@ async function disconnectGoogleAccount(userId) {
         refreshLockExpiresAt: null,
       },
     },
-    { new: true }
+    { returnDocument: "after" }
   );
 }
 

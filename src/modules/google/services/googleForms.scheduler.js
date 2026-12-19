@@ -34,7 +34,7 @@ async function acquireSchedulerLock(ownerId) {
       },
       {
         upsert: true,
-        new: true,
+        returnDocument: "after",
         setDefaultsOnInsert: true,
       }
     );
