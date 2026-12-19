@@ -186,6 +186,7 @@ export async function runGoogleFormsSync() {
   }
 }
 
+// CRON SCHEDULER
 export function startGoogleFormsScheduler() {
   cron.schedule('*/5 * * * *', () => {
     runGoogleFormsSync().catch((error) => {
@@ -195,8 +196,7 @@ export function startGoogleFormsScheduler() {
       );
     });
   });
-
-  console.log(
-    '[Google Forms Scheduler] Scheduled to run every 5 minutes.'
-  );
+  // console.log(
+  //   '[Google Forms Scheduler] Scheduled to run every 5 minutes.'
+  // );
 }
