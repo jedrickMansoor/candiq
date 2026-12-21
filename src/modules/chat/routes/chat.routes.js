@@ -43,6 +43,19 @@ router.get(
   validate(objectIdParamSchema, 'params'),
   getConversationById
 );
+router.patch(
+  '/conversations/:id/settings',
+  authenticate,
+  validate(objectIdParamSchema, 'params'),
+  validate(conversationSettingsSchema),
+  updateConversationSettings
+);
+router.delete(
+  '/conversations/:id/clear',
+  authenticate,
+  validate(objectIdParamSchema, 'params'),
+  clearConversation
+);
 router.post(
   '/messages',
   authenticate,
@@ -70,18 +83,6 @@ router.patch(
   validate(editMessageSchema),
   editMessage
 );
-router.patch(
-  '/conversations/:id/settings',
-  authenticate,
-  validate(objectIdParamSchema, 'params'),
-  validate(conversationSettingsSchema),
-  updateConversationSettings
-);
-router.delete(
-  '/conversations/:id/clear',
-  authenticate,
-  validate(objectIdParamSchema, 'params'),
-  clearConversation
-);
+
 
 export default router;

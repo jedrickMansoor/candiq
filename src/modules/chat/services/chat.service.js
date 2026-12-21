@@ -1,8 +1,8 @@
-import mongoose from 'mongoose';
-import Conversation from '../models/conversation.model.js';
-import Message from '../models/message.model.js';
-import ConversationSettings from '../models/conversation-settings.model.js';
-import * as settingsService from './settings.service.js';
+import mongoose from "mongoose";
+import Conversation from "../models/conversation.model.js";
+import Message from "../models/message.model.js";
+import ConversationSettings from "../models/conversation-settings.model.js";
+import * as settingsService from "./settings.service.js";
 
 const CONVERSATIONS_PER_PAGE = 30;
 
@@ -12,7 +12,7 @@ function createError(message, statusCode = 400) {
   return error;
 }
 
-function validateObjectId(id, label = 'ID') {
+function validateObjectId(id, label = "ID") {
   if (!mongoose.isValidObjectId(id)) {
     throw createError(`Invalid ${label}`);
   }
@@ -23,35 +23,41 @@ function hasUser(ids, userId) {
 }
 
 async function assertConversationParticipant(conversationId, userId) {
-  validateObjectId(conversationId, 'conversation ID');
-  validateObjectId(userId, 'user ID');
+  validateObjectId(conversationId, "conversation ID");
+  validateObjectId(userId, "user ID");
   const conversation = await Conversation.findById(conversationId).lean();
   if (!conversation) {
-    throw createError('Conversation not found', 404);
+    throw createError("Conversation not found", 404);
   }
   if (!hasUser(conversation.participants || [], userId)) {
-    throw createError('You are not a participant in this conversation', 403);
+    throw createError("You are not a participant in this conversation", 403);
   }
   return conversation;
 }
 
 async function createConversation(userId, payload) {
-  validateObjectId(userId, 'user ID');
+
+  validateObjectId(userId, "user ID");
   const participants = [...new Set([userId, ...(payload.participants || [])])];
-  if (payload.type === 'private' && participants.length !== 2) {
-    throw createError('A private conversation requires one other participant');
+  // Check if the conversation type is valid
+  if (payload.type === "private" && participants.length !== 2) {
+    throw createError("A private conversation requires one other participant");
   }
-  if (payload.type === 'group' && participants.length < 2) {
-    throw createError('A group conversation requires at least two participants');
+  // Check if the conversation type is valid
+  if (payload.type === "group" && participants.length < 2) {
+    throw createError(
+      "A group conversation requires at least two participants",
+    );
   }
-  participants.forEach((id) => validateObjectId(id, 'participant ID'));
+
+  participants.forEach((id) => validateObjectId(id, "participant ID"));
 
   const conversation = await Conversation.create({
     type: payload.type,
     participants,
-    groupName: payload.type === 'group' ? payload.groupName : null,
-    groupAvatar: payload.type === 'group' ? payload.groupAvatar : null,
-    groupAdmins: payload.type === 'group' ? [userId] : [],
+    groupName: payload.type === "group" ? payload.groupName : null,
+    groupAvatar: payload.type === "group" ? payload.groupAvatar : null,
+    groupAdmins: payload.type === "group" ? [userId] : [],
     createdBy: userId,
   });
 
@@ -63,15 +69,16 @@ async function createConversation(userId, payload) {
   return conversation;
 }
 
+
 async function getOrCreatePrivateConversation(userId, recipientId) {
-  validateObjectId(userId, 'user ID');
-  validateObjectId(recipientId, 'recipient ID');
+  validateObjectId(userId, "user ID");
+  validateObjectId(recipientId, "recipient ID");
   if (userId.toString() === recipientId.toString()) {
-    throw createError('You cannot create a conversation with yourself');
+    throw createError("You cannot create a conversation with yourself");
   }
 
   const existingConversation = await Conversation.findOne({
-    type: 'private',
+    type: "private",
     participants: {
       $all: [userId, recipientId],
       $size: 2,
@@ -90,13 +97,13 @@ async function getOrCreatePrivateConversation(userId, recipientId) {
       {
         upsert: true,
         setDefaultsOnInsert: true,
-      }
+      },
     );
     return existingConversation;
   }
 
   const conversation = await Conversation.create({
-    type: 'private',
+    type: "private",
     participants: [userId, recipientId],
     createdBy: userId,
   });
@@ -110,7 +117,7 @@ async function getOrCreatePrivateConversation(userId, recipientId) {
 }
 
 async function getAllConversations(userId, { page = 1 } = {}) {
-  validateObjectId(userId, 'user ID');
+  validateObjectId(userId, "user ID");
   const safePage = Math.max(1, Number(page) || 1);
   const skip = (safePage - 1) * CONVERSATIONS_PER_PAGE;
 
@@ -127,12 +134,12 @@ async function getAllConversations(userId, { page = 1 } = {}) {
     conversations.map(async (conversation) => {
       const unreadMessageCount = await Message.countDocuments({
         conversationId: conversation._id,
+        senderId: { $ne: userId },
         deleteFor: { $ne: userId },
         readBy: { $ne: userId },
-        isDeleted: false,
       });
       return { ...conversation, unreadMessageCount };
-    })
+    }),
   );
 
   return {
@@ -147,7 +154,10 @@ async function getAllConversations(userId, { page = 1 } = {}) {
 }
 
 async function getConversationById(userId, conversationId) {
-  const conversation = await assertConversationParticipant(conversationId, userId);
+  const conversation = await assertConversationParticipant(
+    conversationId,
+    userId,
+  );
   const messages = await Message.find({
     conversationId,
     deleteFor: { $ne: userId },
@@ -165,21 +175,21 @@ async function clearConversation(userId, conversationId) {
   await Promise.all([
     Message.updateMany(
       { conversationId },
-      { $addToSet: { deleteFor: userId } }
+      { $addToSet: { deleteFor: userId } },
     ),
     Conversation.findByIdAndUpdate(conversationId, {
       $addToSet: { clearedFor: userId },
     }),
   ]);
 
-  return { message: 'Conversation cleared successfully' };
+  return { message: "Conversation cleared successfully" };
 }
 
 async function updateConversationSettings(userId, conversationId, updates) {
   return settingsService.updateConversationSettings(
     conversationId,
     userId,
-    updates
+    updates,
   );
 }
 

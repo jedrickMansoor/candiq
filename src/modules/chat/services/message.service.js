@@ -87,7 +87,10 @@ async function deleteMessage(userId, messageId, scope) {
   if (!message) {
     throw createError('Message not found', 404);
   }
-  await assertConversationParticipant(message.conversationId, userId);
+  const conversation = await assertConversationParticipant(
+    message.conversationId,
+    userId
+  );
 
   const normalizedScope = normalizeDeleteScope(scope);
   const isSender = message.senderId.toString() === userId.toString();
@@ -99,10 +102,10 @@ async function deleteMessage(userId, messageId, scope) {
     return Message.findByIdAndUpdate(
       messageId,
       {
-        $set: {
-          isDeleted: true,
-          content: '',
-          attachments: [],
+        $addToSet: {
+          deleteFor: {
+            $each: conversation.participants,
+          },
         },
       },
       { returnDocument: 'after', runValidators: true }
@@ -125,7 +128,16 @@ async function editMessage(userId, messageId, updates) {
   if (message.senderId.toString() !== userId.toString()) {
     throw createError('Only the sender can edit this message', 403);
   }
-  if (message.isDeleted) {
+  const conversation = await Conversation.findById(
+    message.conversationId
+  ).lean();
+  const deletedForEveryone = conversation?.participants.every((participantId) =>
+    message.deleteFor.some(
+      (deletedForId) =>
+        deletedForId.toString() === participantId.toString()
+    )
+  );
+  if (deletedForEveryone) {
     throw createError('Deleted messages cannot be edited', 400);
   }
 

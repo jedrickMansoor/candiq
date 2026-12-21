@@ -63,16 +63,12 @@ const messageSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
-    isDeleted: {
-      type: Boolean,
-      default: false,
-    },
   },
   { timestamps: true }
 );
 
 messageSchema.pre('validate', function () {
-  if (!this.isDeleted && !this.content && !this.attachments.length) {
+  if (!this.content && !this.attachments.length) {
     this.invalidate('content', 'Message must contain text or an attachment');
   }
 });
