@@ -1,6 +1,11 @@
 function validate(schema, source = 'body') {
   return (req, res, next) => {
-    const input = source === 'query' ? req.query : req.body ?? {};
+    const input =
+      source === 'query'
+        ? req.query
+        : source === 'params'
+          ? req.params
+          : req.body ?? {};
     const result = schema.safeParse(input);
 
     if (!result.success) {
@@ -15,6 +20,8 @@ function validate(schema, source = 'body') {
 
     if (source === 'query') {
       res.locals.validatedQuery = result.data;
+    } else if (source === 'params') {
+      req.params = result.data;
     } else {
       req.body = result.data;
     }

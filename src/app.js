@@ -12,6 +12,7 @@ import notificationRoutes from "./modules/notification/routes/notification.route
 import activityRoutes from "./modules/activity/routes/activity.routes.js";
 import zoomRoutes from "./modules/zoom/routes/zoom.routes.js";
 import googleRoutes from "./modules/google/routes/google.routes.js";
+import chatRoutes from "./modules/chat/routes/chat.routes.js";
 
 const app = express();
 
@@ -20,7 +21,6 @@ const allowedOrigins = (process.env.CLIENT_URLS || "")
   .map((url) => url.trim())
   .filter(Boolean);
 
-console.log("Allowed Origins:", allowedOrigins);
 app.use(
   cors({
     origin(origin, callback) {
@@ -50,6 +50,7 @@ app.use("/api/notifications", notificationRoutes);
 app.use("/api/activities", activityRoutes);
 app.use("/api/zoom", zoomRoutes);
 app.use("/api/google", googleRoutes);
+app.use("/api/chat", chatRoutes);
 
 app.get("/test", (req, res) => {
   res.json({ message: "Server is running" });

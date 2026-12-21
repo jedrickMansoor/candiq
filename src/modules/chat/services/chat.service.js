@@ -1,0 +1,147 @@
+import mongoose from 'mongoose';
+import Conversation from '../models/conversation.model.js';
+import Message from '../models/message.model.js';
+import ConversationSettings from '../models/conversation-settings.model.js';
+import * as settingsService from './settings.service.js';
+
+const CONVERSATIONS_PER_PAGE = 30;
+
+function createError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function validateObjectId(id, label = 'ID') {
+  if (!mongoose.isValidObjectId(id)) {
+    throw createError(`Invalid ${label}`);
+  }
+}
+
+function hasUser(ids, userId) {
+  return ids.some((id) => id.toString() === userId.toString());
+}
+
+async function assertConversationParticipant(conversationId, userId) {
+  validateObjectId(conversationId, 'conversation ID');
+  validateObjectId(userId, 'user ID');
+  const conversation = await Conversation.findById(conversationId).lean();
+  if (!conversation) {
+    throw createError('Conversation not found', 404);
+  }
+  if (!hasUser(conversation.participants || [], userId)) {
+    throw createError('You are not a participant in this conversation', 403);
+  }
+  return conversation;
+}
+
+async function createConversation(userId, payload) {
+  validateObjectId(userId, 'user ID');
+  const participants = [...new Set([userId, ...(payload.participants || [])])];
+  if (payload.type === 'private' && participants.length !== 2) {
+    throw createError('A private conversation requires one other participant');
+  }
+  if (payload.type === 'group' && participants.length < 2) {
+    throw createError('A group conversation requires at least two participants');
+  }
+  participants.forEach((id) => validateObjectId(id, 'participant ID'));
+
+  const conversation = await Conversation.create({
+    type: payload.type,
+    participants,
+    groupName: payload.type === 'group' ? payload.groupName : null,
+    groupAvatar: payload.type === 'group' ? payload.groupAvatar : null,
+    groupAdmins: payload.type === 'group' ? [userId] : [],
+    createdBy: userId,
+  });
+
+  await ConversationSettings.create({
+    conversationId: conversation._id,
+    admins: [userId],
+  });
+
+  return conversation;
+}
+
+async function getAllConversations(userId, { page = 1 } = {}) {
+  validateObjectId(userId, 'user ID');
+  const safePage = Math.max(1, Number(page) || 1);
+  const skip = (safePage - 1) * CONVERSATIONS_PER_PAGE;
+
+  const [conversations, total] = await Promise.all([
+    Conversation.find({ participants: userId })
+      .sort({ lastMessageAt: -1, createdAt: -1, _id: -1 })
+      .skip(skip)
+      .limit(CONVERSATIONS_PER_PAGE)
+      .lean(),
+    Conversation.countDocuments({ participants: userId }),
+  ]);
+
+  const conversationsWithUnread = await Promise.all(
+    conversations.map(async (conversation) => {
+      const unreadMessageCount = await Message.countDocuments({
+        conversationId: conversation._id,
+        deleteFor: { $ne: userId },
+        readBy: { $ne: userId },
+        isDeleted: false,
+      });
+      return { ...conversation, unreadMessageCount };
+    })
+  );
+
+  return {
+    conversations: conversationsWithUnread,
+    pagination: {
+      page: safePage,
+      limit: CONVERSATIONS_PER_PAGE,
+      total,
+      totalPages: Math.ceil(total / CONVERSATIONS_PER_PAGE),
+    },
+  };
+}
+
+async function getConversationById(userId, conversationId) {
+  const conversation = await assertConversationParticipant(conversationId, userId);
+  const messages = await Message.find({
+    conversationId,
+    deleteFor: { $ne: userId },
+  })
+    .sort({ createdAt: -1, _id: -1 })
+    .limit(30)
+    .lean();
+
+  return { conversation, messages };
+}
+
+async function clearConversation(userId, conversationId) {
+  await assertConversationParticipant(conversationId, userId);
+
+  await Promise.all([
+    Message.updateMany(
+      { conversationId },
+      { $addToSet: { deleteFor: userId } }
+    ),
+    Conversation.findByIdAndUpdate(conversationId, {
+      $addToSet: { clearedFor: userId },
+    }),
+  ]);
+
+  return { message: 'Conversation cleared successfully' };
+}
+
+async function updateConversationSettings(userId, conversationId, updates) {
+  return settingsService.updateConversationSettings(
+    conversationId,
+    userId,
+    updates
+  );
+}
+
+export {
+  assertConversationParticipant,
+  createConversation,
+  getAllConversations,
+  getConversationById,
+  clearConversation,
+  updateConversationSettings,
+};

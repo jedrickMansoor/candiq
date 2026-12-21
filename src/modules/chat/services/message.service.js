@@ -1,0 +1,134 @@
+import mongoose from 'mongoose';
+import Message from '../models/message.model.js';
+import Conversation from '../models/conversation.model.js';
+import {
+  assertConversationParticipant,
+} from './chat.service.js';
+import * as settingsService from './settings.service.js';
+
+function createError(message, statusCode = 400) {
+  const error = new Error(message);
+  error.statusCode = statusCode;
+  return error;
+}
+
+function validateObjectId(id, label = 'ID') {
+  if (!mongoose.isValidObjectId(id)) {
+    throw createError(`Invalid ${label}`);
+  }
+}
+
+function normalizeDeleteScope(scope) {
+  if (!scope) return 'for_me';
+  const normalized = scope.toLowerCase().replace(/[\s-]+/g, '_');
+  if (['me', 'for_me'].includes(normalized)) return 'for_me';
+  if (['all', 'for_all'].includes(normalized)) return 'for_all';
+  throw createError('Delete scope must be "for me" or "for all"');
+}
+
+async function sendMessage(userId, conversationId, payload) {
+  validateObjectId(conversationId, 'conversation ID');
+  await assertConversationParticipant(conversationId, userId);
+
+  const allowed = await settingsService.isUserAllowedToMessage(
+    conversationId,
+    userId
+  );
+  if (!allowed) {
+    throw createError('You are not allowed to send messages in this conversation', 403);
+  }
+
+  const message = await Message.create({
+    conversationId,
+    senderId: userId,
+    content: payload.content,
+    type: payload.type,
+    attachments: payload.attachments,
+    readBy: [userId],
+    replyTo: payload.replyTo,
+  });
+
+  await Conversation.findByIdAndUpdate(conversationId, {
+    $set: {
+      lastMessage: message._id,
+      lastMessageAt: message.createdAt,
+      clearedFor: [],
+    },
+  });
+
+  return message;
+}
+
+async function deleteMessage(userId, messageId, scope) {
+  validateObjectId(messageId, 'message ID');
+  const message = await Message.findById(messageId).lean();
+  if (!message) {
+    throw createError('Message not found', 404);
+  }
+  await assertConversationParticipant(message.conversationId, userId);
+
+  const normalizedScope = normalizeDeleteScope(scope);
+  const isSender = message.senderId.toString() === userId.toString();
+  if (normalizedScope === 'for_all' && !isSender) {
+    throw createError('Only the sender can delete a message for everyone', 403);
+  }
+
+  if (normalizedScope === 'for_all') {
+    return Message.findByIdAndUpdate(
+      messageId,
+      {
+        $set: {
+          isDeleted: true,
+          content: '',
+          attachments: [],
+        },
+      },
+      { returnDocument: 'after', runValidators: true }
+    );
+  }
+
+  return Message.findByIdAndUpdate(
+    messageId,
+    { $addToSet: { deleteFor: userId } },
+    { returnDocument: 'after', runValidators: true }
+  );
+}
+
+async function editMessage(userId, messageId, updates) {
+  validateObjectId(messageId, 'message ID');
+  const message = await Message.findById(messageId).lean();
+  if (!message) {
+    throw createError('Message not found', 404);
+  }
+  if (message.senderId.toString() !== userId.toString()) {
+    throw createError('Only the sender can edit this message', 403);
+  }
+  if (message.isDeleted) {
+    throw createError('Deleted messages cannot be edited', 400);
+  }
+
+  const content = updates.content ?? message.content;
+  const attachments = updates.attachments ?? message.attachments;
+  if (!content && !attachments.length) {
+    throw createError('Message must contain text or an attachment');
+  }
+
+  const update = {
+    $set: {
+      isEdited: true,
+      editedAt: new Date(),
+    },
+  };
+  if (updates.content !== undefined) update.$set.content = updates.content;
+  if (updates.attachments !== undefined) {
+    update.$set.attachments = updates.attachments;
+  }
+  if (updates.type !== undefined) update.$set.type = updates.type;
+
+  return Message.findByIdAndUpdate(messageId, update, {
+    returnDocument: 'after',
+    runValidators: true,
+  });
+}
+
+export { sendMessage, deleteMessage, editMessage };
