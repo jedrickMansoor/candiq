@@ -46,6 +46,20 @@ async function sendMessage(userId, conversationId, payload) {
     throw createError('You are not allowed to send messages in this conversation', 403);
   }
 
+  if (payload.repliedTo) {
+    validateObjectId(payload.repliedTo, 'replied-to message ID');
+    const repliedToMessage = await Message.findOne({
+      _id: payload.repliedTo,
+      conversationId: resolvedConversationId,
+    }).lean();
+    if (!repliedToMessage) {
+      throw createError(
+        'Replied-to message not found in this conversation',
+        404
+      );
+    }
+  }
+
   const message = await Message.create({
     conversationId: resolvedConversationId,
     senderId: userId,
@@ -53,7 +67,7 @@ async function sendMessage(userId, conversationId, payload) {
     type: payload.type,
     attachments: payload.attachments,
     readBy: [userId],
-    replyTo: payload.replyTo,
+    repliedTo: payload.repliedTo ?? null,
   });
 
   await Conversation.findByIdAndUpdate(resolvedConversationId, {

@@ -39,10 +39,11 @@ async function getConversationById(req, res, next) {
 
 async function sendMessage(req, res, next) {
   try {
+    const { recipientId, content, type, attachments, repliedTo } = req.body;
     const message = await messageService.sendMessage(
       req.user.id,
       req.params.conversationId,
-      req.body
+      { recipientId, content, type, attachments, repliedTo }
     );
     res.status(201).json({ message });
   } catch (error) {

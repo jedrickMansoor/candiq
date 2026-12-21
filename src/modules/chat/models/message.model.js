@@ -50,7 +50,7 @@ const messageSchema = new mongoose.Schema(
         ref: 'User',
       },
     ],
-    replyTo: {
+    repliedTo: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Message',
       default: null,

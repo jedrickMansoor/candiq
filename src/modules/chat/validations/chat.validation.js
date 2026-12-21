@@ -34,7 +34,7 @@ const sendMessageFieldsSchema = z.object({
   content: z.string().trim().max(5000).default(''),
   type: z.enum(['text', 'image', 'video', 'audio', 'file']).default('text'),
   attachments: z.array(attachmentSchema).default([]),
-  replyTo: objectIdSchema.nullable().optional(),
+  repliedTo: objectIdSchema.nullable().optional(),
 });
 
 const sendMessageSchema = sendMessageFieldsSchema
