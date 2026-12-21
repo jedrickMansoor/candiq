@@ -109,8 +109,6 @@ async function login(req, res, next) {
     const result = await authService.login(email, password);
     setTokenCookies(res, result.tokens);
 
-    console.log("Set-Cookie headers:", res.getHeader("Set-Cookie"));
-
     res.json({
       message: "Login successful",
       user: {

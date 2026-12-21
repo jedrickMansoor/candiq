@@ -26,72 +26,59 @@ import {
 const router = express.Router();
 
 router.post(
-  '/conversation',
+  '/conversations',
   authenticate,
   validate(createConversationSchema),
   createConversation
 );
 router.get(
-  '/getAllConverstions',
+  '/conversations',
   authenticate,
   validate(paginationSchema, 'query'),
   getAllConversations
 );
 router.get(
-  '/getAllConversations',
-  authenticate,
-  validate(paginationSchema, 'query'),
-  getAllConversations
-);
-router.get(
-  '/getConversationById/:id',
+  '/conversations/:id',
   authenticate,
   validate(objectIdParamSchema, 'params'),
   getConversationById
 );
 router.post(
-  '/sendMessage',
+  '/messages',
   authenticate,
   validate(sendMessageToUserSchema),
   sendMessage
 );
 router.post(
-  '/sendMessage/:conversationId',
-  authenticate,
-  validate(conversationIdParamSchema, 'params'),
-  validate(sendMessageSchema),
-  sendMessage
-);
-router.post(
-  '/conversation/:conversationId/messages',
+  '/messages/:conversationId',
   authenticate,
   validate(conversationIdParamSchema, 'params'),
   validate(sendMessageSchema),
   sendMessage
 );
 router.delete(
-  '/deleteMessage/:id',
+  '/messages/:id',
   authenticate,
   validate(objectIdParamSchema, 'params'),
   validate(deleteMessageSchema),
   deleteMessage
 );
 router.patch(
-  '/editMessage/:id',
+  '/messages/:id',
   authenticate,
   validate(objectIdParamSchema, 'params'),
   validate(editMessageSchema),
   editMessage
 );
 router.patch(
-  '/conversation/:id/settings',
+  '/conversations/:id/settings',
   authenticate,
   validate(objectIdParamSchema, 'params'),
   validate(conversationSettingsSchema),
   updateConversationSettings
 );
 router.delete(
-  '/conversation/:id/clear',
+  '/conversations/:id/clear',
   authenticate,
   validate(objectIdParamSchema, 'params'),
   clearConversation
