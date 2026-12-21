@@ -29,12 +29,27 @@ const createConversationSchema = z
     }
   );
 
-const sendMessageSchema = z
-  .object({
-    content: z.string().trim().max(5000).default(''),
-    type: z.enum(['text', 'image', 'video', 'audio', 'file']).default('text'),
-    attachments: z.array(attachmentSchema).default([]),
-    replyTo: objectIdSchema.nullable().optional(),
+const sendMessageFieldsSchema = z.object({
+  recipientId: objectIdSchema.optional(),
+  content: z.string().trim().max(5000).default(''),
+  type: z.enum(['text', 'image', 'video', 'audio', 'file']).default('text'),
+  attachments: z.array(attachmentSchema).default([]),
+  replyTo: objectIdSchema.nullable().optional(),
+});
+
+const sendMessageSchema = sendMessageFieldsSchema
+  .strict()
+  .refine(
+    ({ content, attachments }) => Boolean(content) || attachments.length > 0,
+    {
+      message: 'Message must contain text or an attachment',
+      path: ['content'],
+    }
+  );
+
+const sendMessageToUserSchema = sendMessageFieldsSchema
+  .extend({
+    recipientId: objectIdSchema,
   })
   .strict()
   .refine(
@@ -103,6 +118,7 @@ const conversationIdParamSchema = z.object({
 export {
   createConversationSchema,
   sendMessageSchema,
+  sendMessageToUserSchema,
   editMessageSchema,
   deleteMessageSchema,
   conversationSettingsSchema,

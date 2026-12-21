@@ -3,6 +3,7 @@ import Message from '../models/message.model.js';
 import Conversation from '../models/conversation.model.js';
 import {
   assertConversationParticipant,
+  getOrCreatePrivateConversation,
 } from './chat.service.js';
 import * as settingsService from './settings.service.js';
 
@@ -27,11 +28,18 @@ function normalizeDeleteScope(scope) {
 }
 
 async function sendMessage(userId, conversationId, payload) {
-  validateObjectId(conversationId, 'conversation ID');
-  await assertConversationParticipant(conversationId, userId);
+  let resolvedConversationId = conversationId;
+  if (!resolvedConversationId) {
+    resolvedConversationId = (
+      await getOrCreatePrivateConversation(userId, payload.recipientId)
+    )._id;
+  }
+
+  validateObjectId(resolvedConversationId, 'conversation ID');
+  await assertConversationParticipant(resolvedConversationId, userId);
 
   const allowed = await settingsService.isUserAllowedToMessage(
-    conversationId,
+    resolvedConversationId,
     userId
   );
   if (!allowed) {
@@ -39,7 +47,7 @@ async function sendMessage(userId, conversationId, payload) {
   }
 
   const message = await Message.create({
-    conversationId,
+    conversationId: resolvedConversationId,
     senderId: userId,
     content: payload.content,
     type: payload.type,
@@ -48,7 +56,7 @@ async function sendMessage(userId, conversationId, payload) {
     replyTo: payload.replyTo,
   });
 
-  await Conversation.findByIdAndUpdate(conversationId, {
+  await Conversation.findByIdAndUpdate(resolvedConversationId, {
     $set: {
       lastMessage: message._id,
       lastMessageAt: message.createdAt,

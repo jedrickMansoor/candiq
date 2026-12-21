@@ -63,6 +63,52 @@ async function createConversation(userId, payload) {
   return conversation;
 }
 
+async function getOrCreatePrivateConversation(userId, recipientId) {
+  validateObjectId(userId, 'user ID');
+  validateObjectId(recipientId, 'recipient ID');
+  if (userId.toString() === recipientId.toString()) {
+    throw createError('You cannot create a conversation with yourself');
+  }
+
+  const existingConversation = await Conversation.findOne({
+    type: 'private',
+    participants: {
+      $all: [userId, recipientId],
+      $size: 2,
+    },
+  }).lean();
+
+  if (existingConversation) {
+    await ConversationSettings.findOneAndUpdate(
+      { conversationId: existingConversation._id },
+      {
+        $setOnInsert: {
+          conversationId: existingConversation._id,
+          admins: [existingConversation.createdBy],
+        },
+      },
+      {
+        upsert: true,
+        setDefaultsOnInsert: true,
+      }
+    );
+    return existingConversation;
+  }
+
+  const conversation = await Conversation.create({
+    type: 'private',
+    participants: [userId, recipientId],
+    createdBy: userId,
+  });
+
+  await ConversationSettings.create({
+    conversationId: conversation._id,
+    admins: [userId],
+  });
+
+  return conversation;
+}
+
 async function getAllConversations(userId, { page = 1 } = {}) {
   validateObjectId(userId, 'user ID');
   const safePage = Math.max(1, Number(page) || 1);
@@ -140,6 +186,7 @@ async function updateConversationSettings(userId, conversationId, updates) {
 export {
   assertConversationParticipant,
   createConversation,
+  getOrCreatePrivateConversation,
   getAllConversations,
   getConversationById,
   clearConversation,

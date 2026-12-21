@@ -14,6 +14,7 @@ import {
 import {
   createConversationSchema,
   sendMessageSchema,
+  sendMessageToUserSchema,
   editMessageSchema,
   deleteMessageSchema,
   conversationSettingsSchema,
@@ -47,6 +48,12 @@ router.get(
   authenticate,
   validate(objectIdParamSchema, 'params'),
   getConversationById
+);
+router.post(
+  '/sendMessage',
+  authenticate,
+  validate(sendMessageToUserSchema),
+  sendMessage
 );
 router.post(
   '/sendMessage/:conversationId',
