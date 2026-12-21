@@ -10,6 +10,7 @@ import {
   editMessage,
   updateConversationSettings,
   clearConversation,
+  readAllConversationMessages,
 } from '../controllers/chat.controller.js';
 import {
   createConversationSchema,
@@ -55,6 +56,12 @@ router.delete(
   authenticate,
   validate(objectIdParamSchema, 'params'),
   clearConversation
+);
+router.patch(
+  '/conversations/:id/read-all',
+  authenticate,
+  validate(objectIdParamSchema, 'params'),
+  readAllConversationMessages
 );
 router.post(
   '/messages',

@@ -185,6 +185,20 @@ async function clearConversation(userId, conversationId) {
   return { message: "Conversation cleared successfully" };
 }
 
+async function readAllConversationMessages(userId, conversationId) {
+  await assertConversationParticipant(conversationId, userId);
+
+  return Message.updateMany(
+    {
+      conversationId,
+      readBy: { $ne: userId },
+    },
+    {
+      $addToSet: { readBy: userId },
+    },
+  );
+}
+
 async function updateConversationSettings(userId, conversationId, updates) {
   return settingsService.updateConversationSettings(
     conversationId,
@@ -200,5 +214,6 @@ export {
   getAllConversations,
   getConversationById,
   clearConversation,
+  readAllConversationMessages,
   updateConversationSettings,
 };

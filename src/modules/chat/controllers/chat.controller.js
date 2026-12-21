@@ -103,6 +103,21 @@ async function clearConversation(req, res, next) {
   }
 }
 
+async function readAllConversationMessages(req, res, next) {
+  try {
+    const result = await chatService.readAllConversationMessages(
+      req.user.id,
+      req.params.id
+    );
+    res.json({
+      message: 'All conversation messages marked as read',
+      modifiedCount: result.modifiedCount,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export {
   createConversation,
   getAllConversations,
@@ -112,4 +127,5 @@ export {
   editMessage,
   updateConversationSettings,
   clearConversation,
+  readAllConversationMessages,
 };
