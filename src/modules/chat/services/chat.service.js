@@ -47,19 +47,23 @@ async function populateConversationParticipants(conversation, userId) {
   return { ...conversation, participants };
 }
 
-async function populateLastMessage(conversation) {
+async function populateLastMessage(conversation, userId) {
   if (!conversation.lastMessage) {
     return conversation;
   }
 
   const lastMessage = await Message.findById(conversation.lastMessage)
-    .select("content")
+    .select("content senderId")
     .lean();
 
   return {
     ...conversation,
     lastMessage: lastMessage
-      ? { id: lastMessage._id.toString(), content: lastMessage.content }
+      ? {
+          id: lastMessage._id.toString(),
+          content: lastMessage.content,
+          mine: lastMessage.senderId.toString() === userId.toString(),
+        }
       : null,
   };
 }
@@ -185,6 +189,7 @@ async function getAllConversations(userId, { page = 1, limit = 30 } = {}) {
         await populateConversationParticipants(conversation, userId);
       const conversationWithLastMessage = await populateLastMessage(
         conversationWithParticipants,
+        userId,
       );
       return {
         ...conversationWithLastMessage,
