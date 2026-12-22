@@ -124,7 +124,7 @@ async function getAllConversations(userId, { page = 1 } = {}) {
 
   const [conversations, total] = await Promise.all([
     Conversation.find({ participants: userId })
-      .sort({ lastActivityAt: -1, createdAt: -1, _id: -1 })
+      .sort({ lastMessageAt: -1, createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(CONVERSATIONS_PER_PAGE)
       .lean(),
