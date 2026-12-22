@@ -3,6 +3,7 @@ import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import ConversationSettings from "../models/conversation-settings.model.js";
 import * as userRepository from "../../users/repositories/user.repository.js";
+import * as profileRepository from "../../users/repositories/profile.repository.js";
 import * as settingsService from "./settings.service.js";
 
 const CONVERSATIONS_PER_PAGE = 30;
@@ -21,6 +22,31 @@ function validateObjectId(id, label = "ID") {
 
 function hasUser(ids, userId) {
   return ids.some((id) => id.toString() === userId.toString());
+}
+
+async function populateConversationParticipants(conversation, userId) {
+  const participantIds = (conversation.participants || []).filter(
+    (participantId) => participantId.toString() !== userId.toString(),
+  );
+
+  const participants = await Promise.all(
+    participantIds.map(async (participantId) => {
+      const profile = await profileRepository.findNameAndPictureByUserId(
+        participantId,
+      );
+      return {
+        id: participantId.toString(),
+        profile: profile
+          ? {
+              fullName: profile.fullName || null,
+              profilePicture: profile.profilePicture || null,
+            }
+          : null,
+      };
+    }),
+  );
+
+  return { ...conversation, participants };
 }
 
 async function assertConversationParticipant(conversationId, userId) {
@@ -124,7 +150,7 @@ async function getAllConversations(userId, { page = 1 } = {}) {
 
   const [conversations, total] = await Promise.all([
     Conversation.find({ participants: userId })
-      .sort({ lastMessageAt: -1, createdAt: -1, _id: -1 })
+      .sort({ lastActivityAt: -1, createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(CONVERSATIONS_PER_PAGE)
       .lean(),
@@ -139,7 +165,12 @@ async function getAllConversations(userId, { page = 1 } = {}) {
         deleteFor: { $ne: userId },
         readBy: { $ne: userId },
       });
-      return { ...conversation, unreadMessageCount };
+      const conversationWithParticipants =
+        await populateConversationParticipants(conversation, userId);
+      return {
+        ...conversationWithParticipants,
+        unreadMessageCount,
+      };
     }),
   );
 
@@ -193,6 +224,10 @@ async function getConversationById(userId, conversationId) {
     conversationId,
     userId,
   );
+  const conversationWithParticipants = await populateConversationParticipants(
+    conversation,
+    userId,
+  );
   const messages = await Message.find({
     conversationId,
     deleteFor: { $ne: userId },
@@ -201,7 +236,7 @@ async function getConversationById(userId, conversationId) {
     .limit(30)
     .lean();
 
-  return { conversation, messages };
+  return { conversation: conversationWithParticipants, messages };
 }
 
 async function clearConversation(userId, conversationId) {
