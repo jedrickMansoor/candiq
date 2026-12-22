@@ -6,6 +6,7 @@ import {
   getOrCreatePrivateConversation,
 } from './chat.service.js';
 import * as settingsService from './settings.service.js';
+import { EmitToUser } from '../../../socket/index.js';
 
 function createError(message, statusCode = 400) {
   const error = new Error(message);
@@ -36,7 +37,10 @@ async function sendMessage(userId, conversationId, payload) {
   }
 
   validateObjectId(resolvedConversationId, 'conversation ID');
-  await assertConversationParticipant(resolvedConversationId, userId);
+  const conversation = await assertConversationParticipant(
+    resolvedConversationId,
+    userId
+  );
 
   const allowed = await settingsService.isUserAllowedToMessage(
     resolvedConversationId,
@@ -77,6 +81,13 @@ async function sendMessage(userId, conversationId, payload) {
       clearedFor: [],
     },
   });
+
+  const newMessage = message.toObject();
+  for (const recipientId of conversation.participants) {
+    if (recipientId.toString() !== userId.toString()) {
+      EmitToUser(newMessage, 'new:message', recipientId);
+    }
+  }
 
   return message;
 }
