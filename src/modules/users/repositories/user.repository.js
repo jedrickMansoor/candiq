@@ -36,6 +36,8 @@ function findAll({ page, limit, search, role, employmentType }) {
   const skip = (page - 1) * limit;
   const pipeline = [];
 
+  pipeline.push({ $match: { role: { $ne: 'user' } } });
+
   if (role) {
     pipeline.push({ $match: { role } });
   }

@@ -218,6 +218,36 @@ async function createTeamChatsForUser(userId) {
   );
 }
 
+async function hasUserMessagedAdmin(userId, adminId) {
+  validateObjectId(userId, "user ID");
+  validateObjectId(adminId, "admin ID");
+
+  const conversations = await Conversation.find({
+    type: "private",
+    participants: {
+      $all: [userId, adminId],
+      $size: 2,
+    },
+  })
+    .select("_id")
+    .lean();
+
+  if (conversations.length === 0) {
+    return false;
+  }
+
+  const message = await Message.findOne({
+    conversationId: {
+      $in: conversations.map((conversation) => conversation._id),
+    },
+    senderId: userId,
+  })
+    .select("_id")
+    .lean();
+
+  return Boolean(message);
+}
+
 async function getConversationById(
   userId,
   conversationId,
@@ -306,6 +336,7 @@ export {
   createConversation,
   getOrCreatePrivateConversation,
   createTeamChatsForUser,
+  hasUserMessagedAdmin,
   getAllConversations,
   getConversationById,
   clearConversation,

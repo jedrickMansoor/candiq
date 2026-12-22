@@ -11,7 +11,10 @@ async function getUser(req, res, next) {
 
 async function getUsers(req, res, next) {
   try {
-    const result = await userService.getUsers(res.locals.validatedQuery);
+    const result = await userService.getUsers(
+      res.locals.validatedQuery,
+      req.user.id,
+    );
     res.json(result);
   } catch (error) {
     next(error);
