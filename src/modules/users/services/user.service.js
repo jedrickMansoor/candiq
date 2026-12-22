@@ -51,17 +51,15 @@ async function getSenderWithProfile(senderId) {
   };
 }
 
-async function getUsers(query, adminId) {
+async function getUsers(query, currentUserId) {
   const { users, total } = await userRepository.findAll(query);
   const usersWithMessageStatus = await Promise.all(
     users.map(async (user) => {
-      if (user.role === 'user') {
-        return { ...user, hasMessagedAdmin: false };
-      }
-
-      const hasMessagedAdmin =
-        await chatService.hasUserMessagedAdmin(user._id, adminId);
-      return { ...user, hasMessagedAdmin };
+      const hasMessage = await chatService.hasExchangedMessage(
+        currentUserId,
+        user._id,
+      );
+      return { ...user, hasMessage };
     }),
   );
 

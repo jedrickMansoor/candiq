@@ -218,14 +218,14 @@ async function createTeamChatsForUser(userId) {
   );
 }
 
-async function hasUserMessagedAdmin(userId, adminId) {
+async function hasExchangedMessage(userId, otherUserId) {
   validateObjectId(userId, "user ID");
-  validateObjectId(adminId, "admin ID");
+  validateObjectId(otherUserId, "other user ID");
 
   const conversations = await Conversation.find({
     type: "private",
     participants: {
-      $all: [userId, adminId],
+      $all: [userId, otherUserId],
       $size: 2,
     },
   })
@@ -240,7 +240,6 @@ async function hasUserMessagedAdmin(userId, adminId) {
     conversationId: {
       $in: conversations.map((conversation) => conversation._id),
     },
-    senderId: userId,
   })
     .select("_id")
     .lean();
@@ -336,7 +335,7 @@ export {
   createConversation,
   getOrCreatePrivateConversation,
   createTeamChatsForUser,
-  hasUserMessagedAdmin,
+  hasExchangedMessage,
   getAllConversations,
   getConversationById,
   clearConversation,
