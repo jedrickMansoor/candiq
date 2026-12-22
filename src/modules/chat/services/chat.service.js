@@ -228,15 +228,22 @@ async function getConversationById(userId, conversationId) {
     conversation,
     userId,
   );
-  const messages = await Message.find({
-    conversationId,
-    deleteFor: { $ne: userId },
-  })
-    .sort({ createdAt: -1, _id: -1 })
-    .limit(30)
-    .lean();
+  const [messages, settings] = await Promise.all([
+    Message.find({
+      conversationId,
+      deleteFor: { $ne: userId },
+    })
+      .sort({ createdAt: -1, _id: -1 })
+      .limit(30)
+      .lean(),
+    settingsService.getConversationSettings(conversationId),
+  ]);
 
-  return { conversation: conversationWithParticipants, messages };
+  return {
+    conversation: conversationWithParticipants,
+    settings,
+    messages,
+  };
 }
 
 async function clearConversation(userId, conversationId) {
