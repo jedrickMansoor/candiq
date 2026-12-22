@@ -20,6 +20,7 @@ import {
   deleteMessageSchema,
   conversationSettingsSchema,
   paginationSchema,
+  conversationMessagesPaginationSchema,
   objectIdParamSchema,
   conversationIdParamSchema,
 } from '../validations/chat.validation.js';
@@ -42,6 +43,7 @@ router.get(
   '/conversations/:id',
   authenticate,
   validate(objectIdParamSchema, 'params'),
+  validate(conversationMessagesPaginationSchema, 'query'),
   getConversationById
 );
 router.patch(

@@ -29,7 +29,8 @@ async function getConversationById(req, res, next) {
   try {
     const result = await chatService.getConversationById(
       req.user.id,
-      req.params.id
+      req.params.id,
+      res.locals.validatedQuery
     );
     res.json(result);
   } catch (error) {

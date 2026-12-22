@@ -6,8 +6,6 @@ import * as userRepository from "../../users/repositories/user.repository.js";
 import * as profileRepository from "../../users/repositories/profile.repository.js";
 import * as settingsService from "./settings.service.js";
 
-const CONVERSATIONS_PER_PAGE = 30;
-
 function createError(message, statusCode = 400) {
   const error = new Error(message);
   error.statusCode = statusCode;
@@ -143,16 +141,17 @@ async function getOrCreatePrivateConversation(userId, recipientId) {
   return conversation;
 }
 
-async function getAllConversations(userId, { page = 1 } = {}) {
+async function getAllConversations(userId, { page = 1, limit = 30 } = {}) {
   validateObjectId(userId, "user ID");
   const safePage = Math.max(1, Number(page) || 1);
-  const skip = (safePage - 1) * CONVERSATIONS_PER_PAGE;
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 30));
+  const skip = (safePage - 1) * safeLimit;
 
   const [conversations, total] = await Promise.all([
     Conversation.find({ participants: userId })
       .sort({ lastActivityAt: -1, createdAt: -1, _id: -1 })
       .skip(skip)
-      .limit(CONVERSATIONS_PER_PAGE)
+      .limit(safeLimit)
       .lean(),
     Conversation.countDocuments({ participants: userId }),
   ]);
@@ -178,9 +177,9 @@ async function getAllConversations(userId, { page = 1 } = {}) {
     conversations: conversationsWithUnread,
     pagination: {
       page: safePage,
-      limit: CONVERSATIONS_PER_PAGE,
+      limit: safeLimit,
       total,
-      totalPages: Math.ceil(total / CONVERSATIONS_PER_PAGE),
+      totalPages: Math.ceil(total / safeLimit),
     },
   };
 }
@@ -219,7 +218,11 @@ async function createTeamChatsForUser(userId) {
   );
 }
 
-async function getConversationById(userId, conversationId) {
+async function getConversationById(
+  userId,
+  conversationId,
+  { page = 1, limit = 30 } = {},
+) {
   const conversation = await assertConversationParticipant(
     conversationId,
     userId,
@@ -228,21 +231,35 @@ async function getConversationById(userId, conversationId) {
     conversation,
     userId,
   );
-  const [messages, settings] = await Promise.all([
+  const safePage = Math.max(1, Number(page) || 1);
+  const safeLimit = Math.min(100, Math.max(1, Number(limit) || 30));
+  const skip = (safePage - 1) * safeLimit;
+  const [messages, settings, totalMessages] = await Promise.all([
     Message.find({
       conversationId,
       deleteFor: { $ne: userId },
     })
       .sort({ createdAt: -1, _id: -1 })
-      .limit(30)
+      .skip(skip)
+      .limit(safeLimit)
       .lean(),
     settingsService.getConversationSettings(conversationId),
+    Message.countDocuments({
+      conversationId,
+      deleteFor: { $ne: userId },
+    }),
   ]);
 
   return {
     conversation: conversationWithParticipants,
     settings,
     messages,
+    messagePagination: {
+      page: safePage,
+      limit: safeLimit,
+      total: totalMessages,
+      totalPages: Math.ceil(totalMessages / safeLimit),
+    },
   };
 }
 

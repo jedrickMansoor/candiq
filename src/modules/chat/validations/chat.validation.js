@@ -104,6 +104,14 @@ const conversationSettingsSchema = z
 const paginationSchema = z
   .object({
     page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(30),
+  })
+  .strict();
+
+const conversationMessagesPaginationSchema = z
+  .object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(30),
   })
   .strict();
 
@@ -123,6 +131,7 @@ export {
   deleteMessageSchema,
   conversationSettingsSchema,
   paginationSchema,
+  conversationMessagesPaginationSchema,
   objectIdParamSchema,
   conversationIdParamSchema,
 };
