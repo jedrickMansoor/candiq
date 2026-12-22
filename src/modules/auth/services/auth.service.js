@@ -30,6 +30,7 @@ import {
   welcomeEmailTemplate,
 } from '../../../templates/emails/index.js';
 import * as activityService from '../../activity/services/activity.service.js';
+import * as chatService from '../../chat/services/chat.service.js';
 
 function getAuthDocumentData(document) {
   return document?.toObject?.() ?? (document || {});
@@ -185,6 +186,8 @@ async function createHrUser({
       password: temporaryPassword,
     }),
   });
+
+  await chatService.createTeamChatsForUser(user._id);
 
   return user;
 }

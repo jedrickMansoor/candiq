@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import Conversation from "../models/conversation.model.js";
 import Message from "../models/message.model.js";
 import ConversationSettings from "../models/conversation-settings.model.js";
+import * as userRepository from "../../users/repositories/user.repository.js";
 import * as settingsService from "./settings.service.js";
 
 const CONVERSATIONS_PER_PAGE = 30;
@@ -123,7 +124,7 @@ async function getAllConversations(userId, { page = 1 } = {}) {
 
   const [conversations, total] = await Promise.all([
     Conversation.find({ participants: userId })
-      .sort({ lastMessageAt: -1, createdAt: -1, _id: -1 })
+      .sort({ lastActivityAt: -1, createdAt: -1, _id: -1 })
       .skip(skip)
       .limit(CONVERSATIONS_PER_PAGE)
       .lean(),
@@ -151,6 +152,40 @@ async function getAllConversations(userId, { page = 1 } = {}) {
       totalPages: Math.ceil(total / CONVERSATIONS_PER_PAGE),
     },
   };
+}
+
+async function createTeamChatsForUser(userId) {
+  validateObjectId(userId, "user ID");
+
+  const [teamUserIds, existingConversations] = await Promise.all([
+    userRepository.findIdsByRoles(["admin", "manager", "hr"]),
+    Conversation.find({
+      type: "private",
+      participants: userId,
+    })
+      .select("participants")
+      .lean(),
+  ]);
+
+  const existingParticipantIds = new Set(
+    existingConversations.flatMap((conversation) =>
+      conversation.participants
+        .filter((participantId) => participantId.toString() !== userId.toString())
+        .map((participantId) => participantId.toString()),
+    ),
+  );
+
+  const missingTeamUserIds = teamUserIds.filter(
+    (teamUserId) =>
+      teamUserId !== userId.toString() &&
+      !existingParticipantIds.has(teamUserId),
+  );
+
+  await Promise.all(
+    missingTeamUserIds.map((teamUserId) =>
+      getOrCreatePrivateConversation(userId, teamUserId),
+    ),
+  );
 }
 
 async function getConversationById(userId, conversationId) {
@@ -211,6 +246,7 @@ export {
   assertConversationParticipant,
   createConversation,
   getOrCreatePrivateConversation,
+  createTeamChatsForUser,
   getAllConversations,
   getConversationById,
   clearConversation,

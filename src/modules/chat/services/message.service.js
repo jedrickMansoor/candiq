@@ -73,7 +73,7 @@ async function sendMessage(userId, conversationId, payload) {
   await Conversation.findByIdAndUpdate(resolvedConversationId, {
     $set: {
       lastMessage: message._id,
-      lastMessageAt: message.createdAt,
+      lastActivityAt: message.createdAt,
       clearedFor: [],
     },
   });

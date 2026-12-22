@@ -5,6 +5,7 @@ import { uploadPdf as uploadPdfToCloudinary } from '../../../utils/cloudinary/up
 import { uploadImage as uploadImageToCloudinary, deleteCloudinaryAsset } from '../../../utils/cloudinary/uploadImage.js';
 import { sendEmail } from '../../../services/email.service.js';
 import { hrRoleAssignedEmailTemplate } from '../../../templates/emails/index.js';
+import * as chatService from '../../chat/services/chat.service.js';
 
 async function getUser(id) {
   if (!mongoose.isValidObjectId(id)) {
@@ -84,6 +85,8 @@ async function updateUserRole(userId, role) {
   }
 
   if (role === 'hr') {
+    await chatService.createTeamChatsForUser(userId);
+
     const profile = await profileRepository.findNameAndPictureByUserId(userId);
     const hrName = profile?.fullName || user.email;
 
